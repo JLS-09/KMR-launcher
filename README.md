@@ -144,7 +144,7 @@ During an install, files of mods that are being removed or replaced are kept in 
 
 ## Acknowledgements
 
-Mod metadata comes from the [CKAN](https://github.com/KSP-CKAN) project and its contributors. KMR Launcher is not affiliated with CKAN or with Squad / Private Division.
+Mod metadata comes from the [CKAN](https://github.com/KSP-CKAN) project and its contributors. Some behaviour, such as install directives, importing a CKAN install and detecting mods installed by hand, follows CKAN's own implementation ([MIT License](https://github.com/KSP-CKAN/CKAN/blob/master/LICENSE.md)). KMR Launcher is not affiliated with CKAN or with Squad / Private Division.
 
 ## License
 
