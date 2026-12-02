@@ -30,7 +30,7 @@ Keep separate KSP installs side by side, each with its own mods, Wine prefix and
 > [!WARNING]
 > **Version 0.1.1: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
 > - **Linux only.** KSP runs through Wine. Windows and macOS aren't supported yet.
-> - **Not there yet:** the Home page, offline mode, backups and launching through Proton. See the [roadmap](#roadmap).
+> - **Not there yet:** offline mode, backups and launching through Proton. See the [roadmap](#roadmap).
 > - **Not affiliated with CKAN.** If a mod installed by KMR misbehaves, please [report it here](#reporting-problems), not to the mod's author or to CKAN.
 
 ### Try it with your current CKAN install
@@ -39,6 +39,8 @@ Already using CKAN? Choose **New instance → From a KSP folder → Copy into KM
 
 ## Features
 
+- **Home:** continue with your last-played instance, with a pre-flight check of its mods; see updates, mods not listed for your KSP version, replaced mods and unused downloads across all instances; see what's new on CKAN since your last sync, with updates for your mods one click away; and find the most downloaded mods for your primary instance.
+- **Startup window:** fetches CKAN-meta and checks your instances for updates before the main window opens, or skips the fetch and uses the cached mod list.
 - **Instances:** create one from a KSP zip, or from a KSP folder you already have (copied into KMR or used in place, with CKAN-installed mods imported). Each instance has its own mods, Wine prefix, launch arguments and compatible KSP versions.
 - **Discover:** search and filter every mod in [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta), with each mod and version marked against your instance: fits, installed, update available, or not for this KSP version.
 - **Dependencies like CKAN:** version ranges, KSP compatibility, conflicts, `provides`, recommendations and suggestions, and choices between alternatives. Problems are shown before anything is installed.
@@ -52,7 +54,7 @@ The plan for the next versions. The order can still change.
 
 | Version | Focus | What's coming |
 |---|---|---|
-| **0.2** | Home and offline | • **Home page:** your last-played instance, updates and other things that need attention, what's new on CKAN, popular mods<br>• **Startup window:** fetches CKAN-meta and checks your instances before the main window opens<br>• **Offline mode:** use the last synced mod list and install mods that are already downloaded |
+| **0.2** | Home and offline | • ✅ **Home page:** your last-played instance, updates and other things that need attention, what's new on CKAN, popular mods<br>• ✅ **Startup window:** fetches CKAN-meta and checks your instances before the main window opens<br>• **Offline mode:** use the last synced mod list and install mods that are already downloaded |
 | **0.3** | Launching and logs | • **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
 | **0.4** | Sharing and backups | • **Export and import** instances as a `.ckan` modpack, compatible with CKAN<br>• **Backup and restore** an instance's mods and saves<br>• **KSP zips from an instance:** a modded instance as a starting point for new ones |
 | **0.5** | More mod sources | • **Extra metadata repositories** next to CKAN-meta<br>• **Compact layout** and quick search across mods, instances and actions |
@@ -75,7 +77,7 @@ cd KMR-launcher
 
 The build is self-contained: you don't need to install .NET.
 
-On first start, the launcher clones CKAN-meta in the background. This can take some time depending on your internet speed; Discover shows the progress.
+On first start, the launcher clones CKAN-meta before the main window opens. This can take some time depending on your internet speed; the startup window shows the progress. On later starts it only fetches what changed since the last sync. You can skip that with **Skip, use cached list**, or turn it off with **Fetch on startup** in Settings.
 
 To uninstall, delete the `KMR-launcher` folder, `~/.local/share/kmrLauncher` (mod list and download cache) and `~/.config/kmrLauncher` (settings and the Wine prefixes). Your instances are in `~/.local/share/KMR/instances/` (or the folder you picked) and stay until you delete them.
 
@@ -104,7 +106,7 @@ If the app still shows an old screen after pulling changes, run `dotnet clean` a
 
 **Running the tests**
 
-The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, and instance management:
+The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, instance management, and the startup and Home data (update checks, the CKAN-meta changes since the last sync, popular mods):
 
 ```bash
 dotnet test
@@ -126,6 +128,7 @@ dotnet test
 | `~/.local/share/KMR/instances/` | New instances, unless you pick another folder in the New instance dialog |
 | `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
 | `~/.local/share/kmrLauncher/sync.json` | Time and commit of the last CKAN-meta fetch, and the last fetch error |
+| `~/.local/share/kmrLauncher/home.json` | What the Home page shows: update checks per instance, unused downloads, what changed in CKAN-meta at the last sync, and popular mods for the primary instance |
 
 An instance folder carries its own mod information, so it can be moved, copied or backed up with its mods. If a folder is moved or deleted, the instance shows as missing on the Instances page, where you can locate the folder or remove the instance from the list. Don't edit `.kmr/` by hand.
 
