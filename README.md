@@ -150,7 +150,7 @@ Mod metadata comes from the [CKAN](https://github.com/KSP-CKAN) project and its 
 
 KMR Launcher is a personal project. I started it for fun and to learn: about C#, Avalonia, and how a mod manager like CKAN works under the hood.
 
-I use Claude, an AI assistant, to help write code and documentation. I review every part of the code myself, and I test every change on my own modded KSP installs before it goes in. The project also has unit tests for the parts that matter most, like the dependency resolver and the install pipeline.
+I use AI to help write code and documentation. I review every part of the code myself, and I test every change on my own modded KSP installs before it goes in. The project also has unit tests for the parts that matter most, like the dependency resolver and the install pipeline.
 
 ## License
 
