@@ -193,8 +193,8 @@
             <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0 1 0 0">
                 <Grid ColumnDefinitions="*, Auto">
                     <!-- Wizard steps -->
-                    <ScrollViewer IsVisible="{Binding IsWizard}" HorizontalScrollBarVisibility="Disabled">
-                        <ContentControl Margin="24 22" Content="{Binding Wizard.CurrentStep}" />
+                    <ScrollViewer x:Name="WizardScroll" IsVisible="{Binding IsWizard}" HorizontalScrollBarVisibility="Disabled">
+                        <ContentControl x:Name="WizardStep" Margin="24 22" Content="{Binding Wizard.CurrentStep}" />
                     </ScrollViewer>
 
                     <!-- Installing -->

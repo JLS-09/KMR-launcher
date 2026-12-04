@@ -18,6 +18,12 @@ public partial class InstallDialogView : UserControl
     {
         InitializeComponent();
         Focusable = true;
+        WizardStep.PropertyChanged += OnWizardStepPropertyChanged;
+    }
+
+    private void OnWizardStepPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == ContentControl.ContentProperty) WizardScroll.Offset = default;
     }
 
     protected override void OnDataContextChanged(System.EventArgs e)
