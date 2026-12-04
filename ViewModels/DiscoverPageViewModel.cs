@@ -225,7 +225,9 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
 
     partial void OnCheckAgainstChanged(Instance? value)
     {
-        if (!_loadingInstances) _ = RefreshFits();
+        if (_loadingInstances) return;
+        if (value is not null) InstallTarget = value;
+        _ = RefreshFits();
     }
     partial void OnOnlyCompatibleChanged(bool value) => ApplyFilters();
     partial void OnHideInstalledChanged(bool value) => ApplyFilters();
