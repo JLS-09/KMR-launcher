@@ -21,13 +21,14 @@ public partial class ChangePanelViewModel : ObservableObject
     [ObservableProperty] private string _choicesLeftText = "";
     [ObservableProperty] private bool _hasChoicesLeft;
 
-    public void Update(InstallModsData data, Func<ModVersion, bool> isCached, int choicesLeft)
+    public void Update(InstallModsData data, Func<ModVersion, bool> isCached, int choicesLeft, bool isOffline = false)
     {
         var instance = data.SelectedInstance;
         InstanceName = instance?.Name ?? "No instance";
         KspText = instance is null ? "" : $"KSP {instance.CompatibleSummary}";
 
-        var counts = InstallChanges.Count(InstallChanges.Rows(data, isCached));
+        var rows = InstallChanges.Rows(data, isCached);
+        var counts = InstallChanges.Count(rows);
         NewCount = counts.New.ToString();
         UpdatesCount = counts.Updates.ToString();
         RemovedCount = counts.Removed.ToString();
@@ -36,7 +37,7 @@ public partial class ChangePanelViewModel : ObservableObject
         HasCached = counts.CachedBytes > 0;
         CachedText = InstalledMods.FormatSize(counts.CachedBytes);
 
-        var problems = data.Problems.Count;
+        var problems = data.Problems.Count + (isOffline ? InstallChanges.OfflineProblems(rows).Count : 0);
         HasProblems = problems > 0;
         ProblemsText = problems == 0 ? "No problems" : InstallChanges.Plural(problems, "problem");
 

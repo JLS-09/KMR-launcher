@@ -22,7 +22,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
         </Style>
-        <Style Selector="Grid.step.current TextBlock.stepTitle">
+        <Style Selector="Grid.step.current TextBlock.stepTitle, Grid.step.warning TextBlock.stepTitle">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         </Style>
         <Style Selector="Grid.step.done TextBlock.stepTitle, Grid.step.skipped TextBlock.stepTitle, Grid.step.failed TextBlock.stepTitle">
@@ -49,13 +49,34 @@
                                Text="{Binding VersionText}" />
                     <Button Grid.Column="1" Classes="ghost small" Content="Skip, use cached list"
                             Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                IsVisible="{Binding IsAskingOffline}">
+                        <Button Classes="secondary small" Command="{Binding RetryCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:StrokeIcon Data="{StaticResource IconRefresh}" Size="14"
+                                                     VerticalAlignment="Center" />
+                                <TextBlock Text="Retry" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="accent small" Content="Continue offline"
+                                Command="{Binding ContinueOfflineCommand}" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
             <DockPanel Margin="24 24 24 18">
                 <controls:LogoLockup DockPanel.Dock="Top" Width="150" Height="60" HorizontalAlignment="Left" />
 
-                <StackPanel DockPanel.Dock="Bottom" Spacing="6">
+                <TextBlock DockPanel.Dock="Bottom" Classes="secondary size12" LineHeight="18" TextWrapping="Wrap"
+                           IsVisible="{Binding IsAskingOffline}">
+                    <Run Text="{Binding OfflineNote.Start}"
+                    /><Run FontFamily="{DynamicResource Mono}" Text="{Binding OfflineNote.When}"
+                    /><Run Text="{Binding OfflineNote.Middle}"
+                    /><Run FontFamily="{DynamicResource Mono}" Text="{Binding OfflineNote.Commit}"
+                    /><Run Text="{Binding OfflineNote.End}" />
+                </TextBlock>
+
+                <StackPanel DockPanel.Dock="Bottom" Spacing="6" IsVisible="{Binding !IsAskingOffline}">
                     <ProgressBar Height="4" MinHeight="4" CornerRadius="2" Minimum="0" Maximum="1"
                                  Background="{DynamicResource Off}" Foreground="{DynamicResource StatusFits}"
                                  Value="{Binding Progress}" />
@@ -67,7 +88,8 @@
                         <DataTemplate x:DataType="vm:StartupStepViewModel">
                             <Grid Classes="step" ColumnDefinitions="15, 10, *, Auto"
                                   Classes.current="{Binding IsCurrent}" Classes.done="{Binding IsDone}"
-                                  Classes.skipped="{Binding IsSkipped}" Classes.failed="{Binding IsFailed}">
+                                  Classes.skipped="{Binding IsSkipped}" Classes.failed="{Binding IsFailed}"
+                                  Classes.warning="{Binding IsWarning}">
                                 <Panel Grid.Column="0" Width="15" Height="15" VerticalAlignment="Center">
                                     <Border Width="5" Height="5" CornerRadius="3" Background="{DynamicResource ToggleOff}"
                                             IsVisible="{Binding IsPending}" />
@@ -82,6 +104,9 @@
                                     <controls:StrokeIcon Data="{StaticResource IconWarning}" Size="15"
                                                          Foreground="{DynamicResource StatusError}"
                                                          IsVisible="{Binding IsFailed}" />
+                                    <controls:StrokeIcon Data="{StaticResource IconWarning}" Size="15"
+                                                         Foreground="{DynamicResource StatusWarning}"
+                                                         IsVisible="{Binding IsWarning}" />
                                 </Panel>
                                 <TextBlock Grid.Column="2" Classes="stepTitle" Text="{Binding Title}"
                                            TextTrimming="CharacterEllipsis" />

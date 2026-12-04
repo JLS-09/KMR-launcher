@@ -8,7 +8,8 @@ namespace KMRLauncherMvvm.ViewModels.InstallMods;
 
 public class InstallFlow(ModListService modListService, DependencyService dependencyService,
     CompatibilityService compatibilityService, InstallService installService, GameSessionService session,
-    NavigationService navigation, DialogService dialogs, NewInstanceFlow newInstanceFlow, InstanceService instances)
+    NavigationService navigation, DialogService dialogs, NewInstanceFlow newInstanceFlow, InstanceService instances,
+    SyncStatusService sync)
 {
     public Task<bool> InstallAsync(IReadOnlyList<PlannedModVersion> requested, Instance? target,
         InstallSource source = InstallSource.Discover, IReadOnlyList<ModVersion>? replaced = null)
@@ -16,7 +17,7 @@ public class InstallFlow(ModListService modListService, DependencyService depend
         if (dialogs.IsOpen) return Task.FromResult(false);
 
         var dialog = new InstallDialogViewModel(requested, target, source, modListService, dependencyService,
-            compatibilityService, installService, session, navigation, dialogs, instances, replaced);
+            compatibilityService, installService, session, navigation, dialogs, instances, sync, replaced);
         if (dialog.Wizard?.Steps[0] is InstallModsSelectInstanceStepViewModel select)
             select.CreateInstance = newInstanceFlow.CreateOverAsync;
         dialogs.Show(dialog);
@@ -28,7 +29,7 @@ public class InstallFlow(ModListService modListService, DependencyService depend
         if (instances.Primary is not { } instance || modListService.Mods is null) return;
 
         using var dialog = new InstallDialogViewModel([], instance, InstallSource.Discover, modListService,
-            dependencyService, compatibilityService, installService, session, navigation, dialogs, instances);
+            dependencyService, compatibilityService, installService, session, navigation, dialogs, instances, sync);
     }
 
     public Task<bool> RemoveAsync(Instance instance, IEnumerable<ModVersion> mods)
@@ -36,7 +37,7 @@ public class InstallFlow(ModListService modListService, DependencyService depend
         if (dialogs.IsOpen) return Task.FromResult(false);
 
         var dialog = new InstallDialogViewModel(instance, [.. mods], modListService, dependencyService,
-            compatibilityService, installService, session, navigation, dialogs, instances);
+            compatibilityService, installService, session, navigation, dialogs, instances, sync);
         dialogs.Show(dialog);
         return dialog.Result;
     }

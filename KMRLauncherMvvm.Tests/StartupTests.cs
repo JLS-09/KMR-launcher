@@ -50,7 +50,7 @@ public class StartupTests : TempFolderTest
         var instance = Instance("1.12.5", installed, Version("B", "1.0", ksp: "1.7"));
         Instances.Instances.Add(instance);
         var api = new FakeApi(_modList, [Mod(Version("A", "1.1"), installed), Mod(Version("B", "1.0", ksp: "1.7"))]);
-        return (new StartupViewModel(Instances, api, _modList, HomeData), api);
+        return (new StartupViewModel(Instances, api, _modList, HomeData, Sync), api);
     }
 
     [Fact]
@@ -88,17 +88,55 @@ public class StartupTests : TempFolderTest
         Assert.True(startup.Check.IsDone);
     }
 
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        for (var i = 0; i < 500 && !condition(); i++) await Task.Delay(10);
+        Assert.True(condition());
+    }
+
     [Fact]
-    public async Task A_failed_fetch_falls_back_to_the_cache()
+    public async Task A_failed_fetch_asks_and_continues_offline_from_the_cache()
     {
         var (startup, api) = Startup();
         api.FailFetch = true;
 
-        await startup.RunAsync();
+        var run = startup.RunAsync();
+        await WaitUntil(() => startup.IsAskingOffline);
+
+        Assert.True(startup.Fetch.IsWarning);
+        Assert.Equal("Couldn't reach github.com", startup.Fetch.Title);
+        Assert.Equal("failed", startup.Fetch.Detail);
+        Assert.False(startup.CanSkip);
+        Assert.True(startup.Read.IsPending);
+        Assert.False(Sync.IsOffline);
+
+        startup.ContinueOfflineCommand.Execute(null);
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal([false, true], api.Calls);
-        Assert.True(startup.Fetch.IsFailed);
+        Assert.False(startup.IsAskingOffline);
+        Assert.True(startup.Fetch.IsWarning);
+        Assert.True(Sync.IsOffline);
         Assert.True(startup.Read.IsDone);
+        Assert.Equal("1 update", startup.Check.Detail);
+    }
+
+    [Fact]
+    public async Task Retry_fetches_again()
+    {
+        var (startup, api) = Startup();
+        api.FailFetch = true;
+
+        var run = startup.RunAsync();
+        await WaitUntil(() => startup.IsAskingOffline);
+        api.FailFetch = false;
+        startup.RetryCommand.Execute(null);
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal([false, false], api.Calls);
+        Assert.True(startup.Fetch.IsDone);
+        Assert.Equal("Fetching CKAN-meta", startup.Fetch.Title);
+        Assert.False(Sync.IsOffline);
         Assert.Equal("1 update", startup.Check.Detail);
     }
 
@@ -109,13 +147,32 @@ public class StartupTests : TempFolderTest
         api.FailFetch = true;
         api.HasCache = false;
 
-        await startup.RunAsync();
+        var run = startup.RunAsync();
+        await WaitUntil(() => startup.IsAskingOffline);
+        Assert.StartsWith("The mod list hasn't been downloaded yet", startup.OfflineNote.Full);
+        startup.ContinueOfflineCommand.Execute(null);
+        await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal([false], api.Calls);
         Assert.False(startup.CanSkip);
+        Assert.True(Sync.IsOffline);
         Assert.True(startup.Read.IsFailed);
         Assert.True(startup.Check.IsSkipped);
         Assert.Empty(HomeData.Data.Instances);
+    }
+
+    [Fact]
+    public void The_offline_note_names_the_last_sync_and_its_commit()
+    {
+        var now = new DateTimeOffset(new DateTime(2026, 12, 4, 15, 0, 0, DateTimeKind.Local));
+
+        var note = StartupViewModel.NoteFor(true, now.AddHours(-17).AddMinutes(-20), "7d01e4b0123", now);
+        Assert.Equal(("yesterday 21:40", "7d01e4b"), (note.When, note.Commit));
+        Assert.Equal("You can continue with the list from yesterday 21:40 (7d01e4b). Mods that aren't downloaded " +
+                     "yet can't be installed until you're back online.", note.Full);
+
+        Assert.Equal("You can continue with the cached list. Mods that aren't downloaded yet can't be installed " +
+                     "until you're back online.", StartupViewModel.NoteFor(true, null, null, now).Full);
     }
 
     [Fact]

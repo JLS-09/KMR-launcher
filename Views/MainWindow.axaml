@@ -24,6 +24,9 @@
         <Style Selector="StackPanel.status > TextBlock.sep">
             <Setter Property="Foreground" Value="{DynamicResource LineStrong}" />
         </Style>
+        <Style Selector="StackPanel.status > TextBlock.warningText">
+            <Setter Property="Foreground" Value="{DynamicResource StatusWarning}" />
+        </Style>
         <Style Selector="StackPanel.status > controls|StrokeIcon">
             <Setter Property="Size" Value="13" />
             <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
@@ -200,20 +203,51 @@
                         </Button>
                     </Grid>
                 </Border>
-                <Border Grid.Row="1" Background="{DynamicResource ErrorBox}" BorderBrush="{DynamicResource ErrorBoxLine}"
-                        BorderThickness="0 0 0 1" Padding="28 10" IsVisible="{Binding HasSettingsProblem}">
-                    <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
-                        <controls:StrokeIcon Grid.Column="0" Data="{StaticResource IconWarning}" Size="16"
-                                             Foreground="{DynamicResource StatusError}" VerticalAlignment="Center" />
-                        <TextBlock Classes="size13" Grid.Column="1" Text="{Binding SettingsProblem}" LineHeight="19"
-                                   TextWrapping="Wrap" Foreground="{DynamicResource ErrorBoxText}"
-                                   VerticalAlignment="Center" />
-                        <Button Grid.Column="2" Classes="ghost icon small" VerticalAlignment="Center"
-                                Command="{Binding DismissSettingsProblemCommand}" ToolTip.Tip="Hide">
-                            <controls:StrokeIcon Data="{StaticResource IconClose}" Size="14" />
-                        </Button>
-                    </Grid>
-                </Border>
+                <StackPanel Grid.Row="1">
+                    <Border Background="{DynamicResource StatusWarningSoft}"
+                            BorderBrush="{DynamicResource StatusWarningLine}" BorderThickness="0 0 0 1" Padding="28 8"
+                            IsVisible="{Binding ShowOfflineBanner}">
+                        <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="12">
+                            <controls:StrokeIcon Grid.Column="0" Data="{StaticResource IconWarning}" Size="16"
+                                                 Foreground="{DynamicResource StatusWarning}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="size13" LineHeight="19" TextWrapping="Wrap"
+                                       VerticalAlignment="Center">
+                                <Run FontWeight="SemiBold" Text="Offline"
+                                /><Run Text="{Binding OfflineBanner.Start}"
+                                /><Run FontFamily="{DynamicResource Mono}" Text="{Binding OfflineBanner.When}"
+                                /><Run Text="{Binding OfflineBanner.Middle}"
+                                /><Run FontFamily="{DynamicResource Mono}" Text="{Binding OfflineBanner.Commit}"
+                                /><Run Text="{Binding OfflineBanner.End}" />
+                            </TextBlock>
+                            <Button Grid.Column="2" Classes="secondary small" VerticalAlignment="Center"
+                                    Command="{Binding FetchCkanMetaCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:StrokeIcon Data="{StaticResource IconRefresh}" Size="14"
+                                                         VerticalAlignment="Center" />
+                                    <TextBlock Text="Retry" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="3" Classes="ghost icon small" VerticalAlignment="Center"
+                                    Command="{Binding DismissOfflineCommand}" ToolTip.Tip="Hide">
+                                <controls:StrokeIcon Data="{StaticResource IconClose}" Size="14" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Border Background="{DynamicResource ErrorBox}" BorderBrush="{DynamicResource ErrorBoxLine}"
+                            BorderThickness="0 0 0 1" Padding="28 10" IsVisible="{Binding HasSettingsProblem}">
+                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="12">
+                            <controls:StrokeIcon Grid.Column="0" Data="{StaticResource IconWarning}" Size="16"
+                                                 Foreground="{DynamicResource StatusError}" VerticalAlignment="Center" />
+                            <TextBlock Classes="size13" Grid.Column="1" Text="{Binding SettingsProblem}" LineHeight="19"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource ErrorBoxText}"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="2" Classes="ghost icon small" VerticalAlignment="Center"
+                                    Command="{Binding DismissSettingsProblemCommand}" ToolTip.Tip="Hide">
+                                <controls:StrokeIcon Data="{StaticResource IconClose}" Size="14" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
                 <!-- Visited pages stay built; only the active one is shown, so switching pages is instant.
                      Discover and Instances are built in idle time after startup (WarmUpAsync). -->
                 <ItemsControl Grid.Row="2" ItemsSource="{Binding Pages}">
@@ -244,7 +278,8 @@
                     <TextBlock Text="{Binding StatusBar.VersionsText}" />
                     <TextBlock Classes="sep" Text="|" />
                     <!-- Placeholder: the time of the last sync is saved by the startup work (Phase 6 task 1) -->
-                    <TextBlock Text="{Binding StatusBar.SyncText}" ToolTip.Tip="{Binding StatusBar.SyncHint}" />
+                    <TextBlock Text="{Binding StatusBar.SyncText}" ToolTip.Tip="{Binding StatusBar.SyncHint}"
+                               Classes.warningText="{Binding StatusBar.IsOffline}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Classes="status" Orientation="Horizontal" Spacing="8">
                     <controls:StrokeIcon Data="{StaticResource IconDownload}" />

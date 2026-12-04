@@ -20,6 +20,7 @@ public partial class StatusBarViewModel : ObservableObject
 
     [ObservableProperty] private string _syncText = "synced –";
     [ObservableProperty] private string _syncHint = "CKAN-meta hasn't been fetched yet";
+    [ObservableProperty] private bool _isOffline;
 
     public StatusBarViewModel(ModListService modListService, SyncStatusService syncStatus)
     {
@@ -42,6 +43,7 @@ public partial class StatusBarViewModel : ObservableObject
         VersionsText = mods is null ? "mod list not loaded" : $"{mods.Sum(m => m.Versions.Count):N0} versions";
 
         (SyncText, SyncHint) = SyncTexts(_syncStatus, DateTimeOffset.Now);
+        IsOffline = _syncStatus.IsOffline && !_syncStatus.IsFetching;
     }
 
     public static (string Text, string Hint) SyncTexts(SyncStatusService sync, DateTimeOffset now)
@@ -53,6 +55,7 @@ public partial class StatusBarViewModel : ObservableObject
             : "CKAN-meta hasn't been fetched yet";
 
         if (sync.IsFetching) return ("fetching…", last);
+        if (sync.IsOffline) return ("offline", status.LastError is { } error ? $"{error}\n{last}" : last);
         if (status.LastAttemptFailed) return ("sync failed", $"{status.LastError}\n{last}");
         return status.LastFetch is { } time ? ($"synced {SyncStatusService.TimeAgo(time, now)}", last) : ("synced –", last);
     }

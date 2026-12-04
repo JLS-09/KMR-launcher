@@ -58,6 +58,7 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
     private readonly NavigationService _navigation;
     private readonly DialogService _dialogs;
     private readonly InstanceService _instances;
+    private readonly SyncStatusService _sync;
     private readonly InstallSource _source;
     private readonly InstallModsData _data;
     private readonly TaskCompletionSource<bool> _result = new();
@@ -108,9 +109,10 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
     public InstallDialogViewModel(IReadOnlyList<PlannedModVersion> requested, Instance? target, InstallSource source,
         ModListService modListService, DependencyService dependencyService, CompatibilityService compatibilityService,
         InstallService installService, GameSessionService session, NavigationService navigation,
-        DialogService dialogs, InstanceService instances, IReadOnlyList<ModVersion>? replaced = null)
+        DialogService dialogs, InstanceService instances, SyncStatusService sync,
+        IReadOnlyList<ModVersion>? replaced = null)
         : this(modListService, dependencyService, compatibilityService, installService, session, navigation, dialogs,
-            instances, source)
+            instances, sync, source)
     {
         Title = "Install mods";
         Subtitle = source == InstallSource.Updates
@@ -142,6 +144,7 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
                     break;
                 case InstallModsSummaryStepViewModel summary:
                     summary.IsCached = IsCached;
+                    summary.IsOffline = () => _sync.IsOffline;
                     break;
                 case InstallModsSelectInstanceStepViewModel select:
                     select.Resolved += OnResolved;
@@ -160,9 +163,9 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
     public InstallDialogViewModel(Instance instance, IReadOnlyList<ModVersion> removals,
         ModListService modListService, DependencyService dependencyService, CompatibilityService compatibilityService,
         InstallService installService, GameSessionService session, NavigationService navigation,
-        DialogService dialogs, InstanceService instances)
+        DialogService dialogs, InstanceService instances, SyncStatusService sync)
         : this(modListService, dependencyService, compatibilityService, installService, session, navigation, dialogs,
-            instances, InstallSource.Updates)
+            instances, sync, InstallSource.Updates)
     {
         Title = "Remove mods";
         PickedTitle = "";
@@ -177,9 +180,11 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
 
     private InstallDialogViewModel(ModListService modListService, DependencyService dependencyService,
         CompatibilityService compatibilityService, InstallService installService, GameSessionService session,
-        NavigationService navigation, DialogService dialogs, InstanceService instances, InstallSource source)
+        NavigationService navigation, DialogService dialogs, InstanceService instances, SyncStatusService sync,
+        InstallSource source)
     {
         _instances = instances;
+        _sync = sync;
         Outcome = new InstallResultViewModel(v => installService.FindCached(v) is not null);
         _modListService = modListService;
         _dependencyService = dependencyService;
@@ -339,7 +344,7 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
             : Wizard.CurrentStep is InstallModsModulesStepViewModel modules ? modules.ChoicesLeft
             : Wizard.CurrentIndex < ChoicesStep ? _choicesPreview.Count
             : 0;
-        Panel.Update(_data, IsCached, choicesLeft);
+        Panel.Update(_data, IsCached, choicesLeft, _sync.IsOffline);
     }
 
     [RelayCommand]
