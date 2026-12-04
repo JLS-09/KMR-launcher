@@ -28,7 +28,7 @@ Keep separate KSP installs side by side, each with its own mods, Wine prefix and
 ![Discover: finding mods for an instance](docs/screenshots/discover.png)
 
 > [!WARNING]
-> **Version 0.1.1: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
+> **Version 0.2: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
 > - **Linux only.** KSP runs through Wine. Windows and macOS aren't supported yet.
 > - **Not there yet:** backups and launching through Proton. See the [roadmap](#roadmap).
 > - **Not affiliated with CKAN.** If a mod installed by KMR misbehaves, please [report it here](#reporting-problems), not to the mod's author or to CKAN.
