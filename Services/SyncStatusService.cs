@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using KMRLauncherMvvm.Models;
@@ -16,6 +17,7 @@ public class SyncStatusService
 
     public SyncStatus Status { get; private set; }
     public bool IsFetching { get; private set; }
+    public bool IsOffline { get; private set; }
 
     public event Action? Changed;
 
@@ -35,8 +37,17 @@ public class SyncStatusService
         Changed?.Invoke();
     }
 
+    public void SetOffline(bool offline)
+    {
+        if (IsOffline == offline) return;
+
+        IsOffline = offline;
+        Changed?.Invoke();
+    }
+
     public void RecordSuccess(string? commit, DateTimeOffset? at = null)
     {
+        IsOffline = false;
         Status = new SyncStatus { LastFetch = at ?? DateTimeOffset.Now, LastCommit = commit };
         Save();
         Changed?.Invoke();
@@ -62,6 +73,29 @@ public class SyncStatusService
         if (elapsed < TimeSpan.FromHours(1)) return $"{(int)elapsed.TotalMinutes} min ago";
         if (elapsed < TimeSpan.FromHours(48)) return $"{(int)elapsed.TotalHours} h ago";
         return $"{(int)elapsed.TotalDays} days ago";
+    }
+
+    public static string When(DateTimeOffset time, DateTimeOffset now)
+    {
+        var local = time.ToLocalTime();
+        var days = (now.ToLocalTime().Date - local.Date).Days;
+        var clock = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        return days switch
+        {
+            0 => $"today {clock}",
+            1 => $"yesterday {clock}",
+            _ => local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+        };
+    }
+
+    public static string ShortReason(string? error)
+    {
+        var e = error?.ToLowerInvariant() ?? "";
+        if (e.Contains("timed out") || e.Contains("timeout")) return "timed out";
+        if (e.Contains("resolve") || e.Contains("unreachable") || e.Contains("no route")) return "no connection";
+        if (e.Contains("refused")) return "connection refused";
+        if (e.Contains("certificate") || e.Contains("ssl") || e.Contains("tls")) return "TLS error";
+        return "failed";
     }
 
     private static SyncStatus Load(string file)

@@ -76,4 +76,44 @@ public class SyncStatusTests : TempFolderTest
     [InlineData(3 * 86400, "3 days ago")]
     public void TimeAgo(int secondsAgo, string expected) =>
         Assert.Equal(expected, SyncStatusService.TimeAgo(Now.AddSeconds(-secondsAgo), Now));
+
+    [Fact]
+    public void Offline_is_set_for_the_session_and_cleared_by_a_successful_fetch()
+    {
+        var sync = new SyncStatusService(File);
+        var changed = 0;
+        sync.Changed += () => changed++;
+
+        sync.SetOffline(true);
+        sync.SetOffline(true);
+        Assert.True(sync.IsOffline);
+        Assert.Equal(1, changed);
+        Assert.False(new SyncStatusService(File).IsOffline);
+
+        sync.RecordSuccess("abcdef0123", Now);
+        Assert.False(sync.IsOffline);
+    }
+
+    [Theory]
+    [InlineData(0, "today 09:15")]
+    [InlineData(1, "yesterday 09:15")]
+    [InlineData(3, "2026-11-18 09:15")]
+    public void When_names_today_and_yesterday(int daysAgo, string expected)
+    {
+        var now = new DateTimeOffset(new DateTime(2026, 11, 21, 20, 0, 0, DateTimeKind.Local));
+        var time = new DateTimeOffset(new DateTime(2026, 11, 21, 9, 15, 0, DateTimeKind.Local)).AddDays(-daysAgo);
+
+        Assert.Equal(expected, SyncStatusService.When(time, now));
+    }
+
+    [Theory]
+    [InlineData("failed to resolve address for github.com: Temporary failure in name resolution", "no connection")]
+    [InlineData("failed to connect to github.com: Connection timed out", "timed out")]
+    [InlineData("failed to connect to github.com: Network is unreachable", "no connection")]
+    [InlineData("failed to connect to github.com: Connection refused", "connection refused")]
+    [InlineData("the SSL certificate is invalid", "TLS error")]
+    [InlineData("something else", "failed")]
+    [InlineData(null, "failed")]
+    public void ShortReason_names_common_network_failures(string? error, string expected) =>
+        Assert.Equal(expected, SyncStatusService.ShortReason(error));
 }

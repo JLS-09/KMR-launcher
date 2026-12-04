@@ -8,16 +8,19 @@ public enum StartupStepState
     Current,
     Done,
     Skipped,
-    Failed
+    Failed,
+    Warning
 }
 
 public partial class StartupStepViewModel(string title) : ObservableObject
 {
-    public string Title { get; } = title;
+    private readonly string _defaultTitle = title;
+
+    [ObservableProperty] private string _title = title;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsPending), nameof(IsCurrent), nameof(IsDone), nameof(IsSkipped),
-        nameof(IsFailed))]
+        nameof(IsFailed), nameof(IsWarning))]
     private StartupStepState _state;
 
     [ObservableProperty] private string _detail = "";
@@ -27,9 +30,11 @@ public partial class StartupStepViewModel(string title) : ObservableObject
     public bool IsDone => State == StartupStepState.Done;
     public bool IsSkipped => State == StartupStepState.Skipped;
     public bool IsFailed => State == StartupStepState.Failed;
+    public bool IsWarning => State == StartupStepState.Warning;
 
     public void Start(string detail = "")
     {
+        Title = _defaultTitle;
         State = StartupStepState.Current;
         Detail = detail;
     }
@@ -38,5 +43,11 @@ public partial class StartupStepViewModel(string title) : ObservableObject
     {
         State = state;
         Detail = detail;
+    }
+
+    public void Warn(string title, string detail)
+    {
+        Title = title;
+        Finish(detail, StartupStepState.Warning);
     }
 }

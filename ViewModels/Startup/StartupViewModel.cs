@@ -22,7 +22,9 @@ public partial class StartupViewModel : ViewModelBase
     private readonly IModApiService _api;
     private readonly ModListService _modList;
     private readonly HomeDataService _homeData;
-    private readonly CancellationTokenSource _skip = new();
+    private readonly SyncStatusService _sync;
+    private CancellationTokenSource _skip = new();
+    private TaskCompletionSource<bool>? _choice;
     private long _receivedBytes;
     private bool _loaded;
 
@@ -36,18 +38,22 @@ public partial class StartupViewModel : ViewModelBase
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(SkipCommand))]
     private bool _canSkip;
 
+    [ObservableProperty] private bool _isAskingOffline;
+    [ObservableProperty] private OfflineNoteText _offlineNote = new("");
+
     public string VersionText => AppInfo.VersionText;
 
     public string SourceText { get; } =
         $"{GitHelper.CkanMetaUrl.Replace("https://", "").Replace(".git", "")} · {GitHelper.CkanMetaBranch}";
 
     public StartupViewModel(InstanceService instances, IModApiService api, ModListService modList,
-        HomeDataService homeData)
+        HomeDataService homeData, SyncStatusService sync)
     {
         _instances = instances;
         _api = api;
         _modList = modList;
         _homeData = homeData;
+        _sync = sync;
     }
 
     public async Task RunAsync()
@@ -100,18 +106,41 @@ public partial class StartupViewModel : ViewModelBase
     private async Task LoadModsAsync(bool cacheOnly)
     {
         var progress = new Progress<ModFetchProgress>(OnProgress);
-        try
+        if (cacheOnly)
         {
-            await Task.Run(() => _api.GetAllModsAsync(progress, false, cacheOnly, _skip.Token));
+            await TryLoadCacheAsync(progress);
             return;
         }
-        catch (Exception)
+
+        while (true)
         {
-            Fetch.Finish("Couldn't fetch, using the last sync", StartupStepState.Failed);
+            try
+            {
+                var token = _skip.Token;
+                await Task.Run(() => _api.GetAllModsAsync(progress, false, false, token));
+                return;
+            }
+            catch (Exception e)
+            {
+                CanSkip = false;
+                if (!await AskOfflineAsync(e.Message)) break;
+            }
+
+            _skip = new CancellationTokenSource();
+            Fetch.Start();
+            CanSkip = _api.HasCache;
+            Progress = SettingsEnd;
         }
 
+        _sync.SetOffline(true);
         if (!_api.HasCache) return;
 
+        Read.Start();
+        await TryLoadCacheAsync(progress);
+    }
+
+    private async Task TryLoadCacheAsync(IProgress<ModFetchProgress> progress)
+    {
         try
         {
             await Task.Run(() => _api.GetAllModsAsync(progress, false, true));
@@ -119,6 +148,47 @@ public partial class StartupViewModel : ViewModelBase
         catch (Exception)
         {
         }
+    }
+
+    private Task<bool> AskOfflineAsync(string error)
+    {
+        Fetch.Warn($"Couldn't reach {new Uri(GitHelper.CkanMetaUrl).Host}", SyncStatusService.ShortReason(error));
+        OfflineNote = NoteFor(_api.HasCache, _sync.Status.LastFetch,
+            GitHelper.ReadHeadSha(GitHelper.DefaultCkanMetaFolder) ?? _sync.Status.LastCommit, DateTimeOffset.Now);
+        _choice = new TaskCompletionSource<bool>();
+        IsAskingOffline = true;
+        return _choice.Task;
+    }
+
+    public static OfflineNoteText NoteFor(bool hasCache, DateTimeOffset? lastFetch, string? commit,
+        DateTimeOffset now)
+    {
+        const string offlineEnd = "Mods that aren't downloaded yet can't be installed until you're back online.";
+        if (!hasCache)
+            return new OfflineNoteText("The mod list hasn't been downloaded yet, so there are no mods to show " +
+                                       "or install until you're back online.");
+
+        var (start, when) = lastFetch is { } time
+            ? ("You can continue with the list from ", SyncStatusService.When(time, now))
+            : ("You can continue with the cached list", "");
+        return commit is { Length: >= 7 }
+            ? new OfflineNoteText(start, when, " (", commit[..7], $"). {offlineEnd}")
+            : new OfflineNoteText(start, when, End: $". {offlineEnd}");
+    }
+
+    [RelayCommand]
+    private void Retry() => Choose(true);
+
+    [RelayCommand]
+    private void ContinueOffline() => Choose(false);
+
+    private void Choose(bool retry)
+    {
+        if (_choice is not { } choice) return;
+
+        _choice = null;
+        IsAskingOffline = false;
+        choice.TrySetResult(retry);
     }
 
     private bool CanSkipFetch() => CanSkip;
@@ -171,4 +241,9 @@ public partial class StartupViewModel : ViewModelBase
             : $"{p.ModsReceived.ToString("N0", CultureInfo.InvariantCulture)} / {p.TotalMods.ToString("N0", CultureInfo.InvariantCulture)} files";
         Progress = FetchEnd + (ReadEnd - FetchEnd) * (p.IsCache ? 0 : fraction);
     }
+}
+
+public record OfflineNoteText(string Start, string When = "", string Middle = "", string Commit = "", string End = "")
+{
+    public string Full => Start + When + Middle + Commit + End;
 }
