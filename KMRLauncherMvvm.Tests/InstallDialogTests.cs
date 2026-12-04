@@ -144,4 +144,69 @@ public class InstallDialogTests
         Assert.Equal(new PickedForYouRow("Harmony2", "HarmonyKSP 2.2.1", "only mod that provides it"), row);
         Assert.True(step.ShouldSkip);
     }
+
+    private static InstallModsData OfflineData()
+    {
+        var meta = Version("Pack", "1.0");
+        meta.Kind = "metapackage";
+        var old = Version("Old", "1.0");
+        return new InstallModsData
+        {
+            SelectedInstance = Instance("1.12.5", Version("Waterfall", "0.10.3"), old),
+            FinalModList =
+            [
+                Requested(Version("Restock", "1.4.3")), Requested(Version("Waterfall", "0.10.4")), Requested(meta)
+            ],
+            RequestedRemoveModVersions = [Requested(old)]
+        };
+    }
+
+    [Fact]
+    public void Offline_problems_name_the_mods_that_arent_downloaded()
+    {
+        var rows = InstallChanges.Rows(OfflineData(), v => v.Identifier == "Waterfall");
+
+        var problem = Assert.Single(InstallChanges.OfflineProblems(rows));
+        Assert.Equal("Restock", problem.Mod);
+        Assert.Equal("Restock 1.4.3 isn't downloaded yet, so it can't be installed while you're offline.",
+            problem.Message);
+    }
+
+    [Fact]
+    public void Offline_the_review_blocks_install_until_everything_is_cached()
+    {
+        var offline = true;
+        var cached = new HashSet<string> { "Waterfall" };
+        var step = new InstallModsSummaryStepViewModel(OfflineData())
+        {
+            IsCached = v => cached.Contains(v.Identifier),
+            IsOffline = () => offline
+        };
+
+        step.Refresh();
+        Assert.True(step.HasProblems);
+        Assert.False(step.CanFinish);
+
+        cached.Add("Restock");
+        step.Refresh();
+        Assert.True(step.CanFinish);
+
+        cached.Remove("Restock");
+        offline = false;
+        step.Refresh();
+        Assert.False(step.HasProblems);
+        Assert.True(step.CanFinish);
+    }
+
+    [Fact]
+    public void Offline_problems_are_counted_in_the_side_panel()
+    {
+        var panel = new ChangePanelViewModel();
+
+        panel.Update(OfflineData(), _ => false, 0, isOffline: true);
+        Assert.Equal("2 problems", panel.ProblemsText);
+
+        panel.Update(OfflineData(), _ => false, 0);
+        Assert.Equal("No problems", panel.ProblemsText);
+    }
 }

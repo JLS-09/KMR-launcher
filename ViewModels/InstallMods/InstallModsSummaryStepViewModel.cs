@@ -23,6 +23,7 @@ public partial class InstallModsSummaryStepViewModel(InstallModsData installMods
     [ObservableProperty] private bool _canFinish;
 
     public Func<ModVersion, bool> IsCached { get; set; } = _ => false;
+    public Func<bool> IsOffline { get; set; } = () => false;
 
     public override string Title => "Review";
     public override bool CanGoNext => CanFinish;
@@ -50,7 +51,7 @@ public partial class InstallModsSummaryStepViewModel(InstallModsData installMods
             ? $"Install {InstallChanges.Plural(installs, "mod")}"
             : $"Remove {InstallChanges.Plural(counts.Removed, "mod")}";
 
-        Problems = [.. InstallModsData.Problems];
+        Problems = [.. InstallModsData.Problems, .. IsOffline() ? InstallChanges.OfflineProblems(Rows) : []];
         HasProblems = Problems.Count > 0;
         OkText = instance is null
             ? ""

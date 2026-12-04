@@ -20,7 +20,8 @@ public sealed record ChangeRow(
     string Version,
     string? OldVersion,
     long? Size,
-    bool IsCached)
+    bool IsCached,
+    bool NeedsDownload = true)
 {
     public bool IsNew => Kind == ChangeKind.New;
     public bool IsUpdate => Kind == ChangeKind.Update;
@@ -65,7 +66,7 @@ public static class InstallChanges
             var old = installed.FirstOrDefault(m => m.Identifier == p.Version.Identifier);
             return new ChangeRow(old is null ? ChangeKind.New : ChangeKind.Update, p.Version.Identifier,
                 Reason(p, instance, planned), p.Version.Version, old?.Version, p.Version.DownloadSize,
-                NeedsDownload(p.Version) && isCached(p.Version));
+                NeedsDownload(p.Version) && isCached(p.Version), NeedsDownload(p.Version));
         }).ToList();
 
         rows.AddRange(data.RequestedRemoveModVersions
@@ -74,7 +75,7 @@ public static class InstallChanges
                 planned.FirstOrDefault(p => p.Replaces == r.Version.Identifier) is { } by
                     ? $"Replaced by {by.Version.Identifier}"
                     : "Removed from the instance",
-                r.Version.Version, null, null, false)));
+                r.Version.Version, null, null, false, false)));
 
         return
         [
@@ -82,6 +83,15 @@ public static class InstallChanges
                 .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
         ];
     }
+
+    public static List<ResolutionProblem> OfflineProblems(IEnumerable<ChangeRow> rows) =>
+    [
+        .. rows.Where(r => !r.IsRemove && r.NeedsDownload && !r.IsCached).Select(r => new ResolutionProblem
+        {
+            Mod = r.Name,
+            Message = $"{r.Name} {r.Version} isn't downloaded yet, so it can't be installed while you're offline."
+        })
+    ];
 
     public static ChangeCounts Count(IReadOnlyList<ChangeRow> rows) => new(
         rows.Count(r => r.IsNew),

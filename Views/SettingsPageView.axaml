@@ -267,21 +267,6 @@
                             <Grid Classes="settingsGrid" ColumnDefinitions="220, *" RowDefinitions="Auto, Auto"
                                   ColumnSpacing="24">
                                 <StackPanel Classes="rowLabel">
-                                    <TextBlock Classes="rowTitle" Text="Offline" />
-                                </StackPanel>
-                                <Border Classes="rowValue soon" ToolTip.Tip="Offline handling comes in Phase 7 (task 4)">
-                                    <StackPanel Classes="rowControls">
-                                        <ToggleButton Classes="switch" IsChecked="True" />
-                                        <TextBlock Classes="muted size12" VerticalAlignment="Center"
-                                                   Text="Use the cached list when a fetch fails" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </Border>
-                        <Border Classes="settingsRow">
-                            <Grid Classes="settingsGrid" ColumnDefinitions="220, *" RowDefinitions="Auto, Auto"
-                                  ColumnSpacing="24">
-                                <StackPanel Classes="rowLabel">
                                     <TextBlock Classes="rowTitle" Text="More repositories" />
                                     <TextBlock Classes="rowHint"
                                                Text="Mods with the same identifier come from the repository with the highest priority." />
