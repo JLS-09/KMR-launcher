@@ -49,6 +49,7 @@ public class ModGitService(GitHelper gitHelper, ModListService modList, SyncStat
             catch (Exception e)
             {
                 syncStatus.RecordFailure(e.Message);
+                syncStatus.SetOffline(true);
                 throw;
             }
             finally

@@ -22,7 +22,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IModApiService _api;
     private readonly GameSessionService _session;
     private readonly InstanceService _instances;
+    private readonly SyncStatusService _sync;
     private readonly DispatcherTimer _runningTimer;
+    private bool _offlineDismissed;
     private DateTime _runningSince;
 
     [ObservableProperty]
@@ -78,6 +80,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private string? _dismissedSettingsProblem;
     public bool HasSettingsProblem => SettingsProblem is not null;
 
+    [ObservableProperty] private bool _showOfflineBanner;
+    [ObservableProperty] private OfflineNoteText _offlineBanner = new("");
+
     public ObservableCollection<DialogHost> Dialogs { get; } = [];
 
     private void SyncDialogs(DialogService dialogs)
@@ -96,7 +101,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public MainWindowViewModel(PageFactory pageFactory, StatusBarViewModel statusBar, IModApiService api,
         GameSessionService session, NavigationService navigation, DialogService dialogs, InstanceService instances,
-        InstallFlow installFlow)
+        InstallFlow installFlow, SyncStatusService sync)
     {
         dialogs.Changed += () => SyncDialogs(dialogs);
         _pageFactory = pageFactory;
@@ -118,6 +123,10 @@ public partial class MainWindowViewModel : ViewModelBase
         LoadInstances();
         instances.Changed += LoadInstances;
 
+        _sync = sync;
+        UpdateOffline();
+        sync.Changed += () => Dispatcher.UIThread.Post(UpdateOffline);
+
         GoToHome();
     }
 
@@ -138,6 +147,26 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         _dismissedSettingsProblem = SettingsProblem;
         SettingsProblem = null;
+    }
+
+    private void UpdateOffline()
+    {
+        if (!_sync.IsOffline) _offlineDismissed = false;
+        ShowOfflineBanner = _sync.IsOffline && !_offlineDismissed;
+        if (!ShowOfflineBanner) return;
+
+        OfflineBanner = BannerFor(_sync.Status.LastFetch,
+            GitHelper.ReadHeadSha(GitHelper.DefaultCkanMetaFolder) ?? _sync.Status.LastCommit, DateTimeOffset.Now);
+    }
+
+    public static OfflineNoteText BannerFor(DateTimeOffset? lastFetch, string? commit, DateTimeOffset now) =>
+        OfflineTexts.ListFrom(" · Using", lastFetch, commit, now);
+
+    [RelayCommand]
+    private void DismissOffline()
+    {
+        _offlineDismissed = true;
+        ShowOfflineBanner = false;
     }
 
     [RelayCommand]

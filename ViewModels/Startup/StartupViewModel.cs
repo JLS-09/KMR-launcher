@@ -161,20 +161,11 @@ public partial class StartupViewModel : ViewModelBase
     }
 
     public static OfflineNoteText NoteFor(bool hasCache, DateTimeOffset? lastFetch, string? commit,
-        DateTimeOffset now)
-    {
-        const string offlineEnd = "Mods that aren't downloaded yet can't be installed until you're back online.";
-        if (!hasCache)
-            return new OfflineNoteText("The mod list hasn't been downloaded yet, so there are no mods to show " +
-                                       "or install until you're back online.");
-
-        var (start, when) = lastFetch is { } time
-            ? ("You can continue with the list from ", SyncStatusService.When(time, now))
-            : ("You can continue with the cached list", "");
-        return commit is { Length: >= 7 }
-            ? new OfflineNoteText(start, when, " (", commit[..7], $"). {offlineEnd}")
-            : new OfflineNoteText(start, when, End: $". {offlineEnd}");
-    }
+        DateTimeOffset now) =>
+        hasCache
+            ? OfflineTexts.ListFrom("You can continue with", lastFetch, commit, now)
+            : new OfflineNoteText("The mod list hasn't been downloaded yet, so there are no mods to show " +
+                                  "or install until you're back online.");
 
     [RelayCommand]
     private void Retry() => Choose(true);
@@ -241,9 +232,4 @@ public partial class StartupViewModel : ViewModelBase
             : $"{p.ModsReceived.ToString("N0", CultureInfo.InvariantCulture)} / {p.TotalMods.ToString("N0", CultureInfo.InvariantCulture)} files";
         Progress = FetchEnd + (ReadEnd - FetchEnd) * (p.IsCache ? 0 : fraction);
     }
-}
-
-public record OfflineNoteText(string Start, string When = "", string Middle = "", string Commit = "", string End = "")
-{
-    public string Full => Start + When + Middle + Commit + End;
 }

@@ -116,4 +116,33 @@ public class SyncStatusTests : TempFolderTest
     [InlineData(null, "failed")]
     public void ShortReason_names_common_network_failures(string? error, string expected) =>
         Assert.Equal(expected, SyncStatusService.ShortReason(error));
+
+    [Fact]
+    public void Offline_shows_in_the_status_bar_with_the_error()
+    {
+        var sync = new SyncStatusService(File);
+        sync.RecordSuccess("abcdef0123", Now.AddHours(-3));
+        sync.RecordFailure("failed to resolve address for github.com", Now.AddMinutes(-1));
+        sync.SetOffline(true);
+
+        var (text, hint) = StatusBarViewModel.SyncTexts(sync, Now);
+        Assert.Equal("offline", text);
+        Assert.StartsWith("failed to resolve address for github.com\n", hint);
+        Assert.Contains("abcdef0", hint);
+
+        sync.SetFetching(true);
+        Assert.Equal("fetching…", StatusBarViewModel.SyncTexts(sync, Now).Text);
+    }
+
+    [Fact]
+    public void The_offline_banner_names_the_list_in_use()
+    {
+        var now = new DateTimeOffset(new DateTime(2026, 12, 4, 15, 0, 0, DateTimeKind.Local));
+
+        var banner = MainWindowViewModel.BannerFor(now.AddMinutes(-30), "7d01e4b0123", now);
+        Assert.Equal(" · Using the list from today 14:30 (7d01e4b). Mods that aren't downloaded yet can't be " +
+                     "installed until you're back online.", banner.Full);
+        Assert.Equal(" · Using the cached list. Mods that aren't downloaded yet can't be installed until " +
+                     "you're back online.", MainWindowViewModel.BannerFor(null, null, now).Full);
+    }
 }
