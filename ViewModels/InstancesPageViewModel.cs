@@ -105,6 +105,11 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
     public void ApplySearch(string text) => Mods.ModFilterText = text;
 
     private void OnSessionChanged() => IsGameRunning = _session.IsRunning;
+
+    partial void OnIsGameRunningChanged(bool value)
+    {
+        foreach (var settings in _settingsByPath.Values) settings.IsGameRunning = value;
+    }
     private void OnModsChanged() => Dispatcher.UIThread.Post(() =>
     {
         if (Selected is { } selected) _ = Mods.Show(selected);
@@ -185,7 +190,9 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         if (!_settingsByPath.TryGetValue(value.RootPath, out var settings) || !settings.HasChanges)
         {
             if (settings is not null) settings.PropertyChanged -= OnInstanceSettingsChanged;
-            settings = new InstanceSettingsViewModel(value, _instanceService.Instances, i => _instanceService.Save(i));
+            settings = new InstanceSettingsViewModel(value, _instanceService.Instances, SaveSettings,
+                ProtonBuilds.Choices(_instanceService.Settings.ProtonFolders))
+                { IsGameRunning = IsGameRunning };
             settings.PropertyChanged += OnInstanceSettingsChanged;
             _settingsByPath[value.RootPath] = settings;
         }
@@ -193,6 +200,21 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         InstanceSettings = settings;
         OnPropertyChanged(nameof(DeleteText));
         OnPropertyChanged(nameof(ShowSettingsBar));
+    }
+
+    private void SaveSettings(Instance instance, bool runnerChanged)
+    {
+        ActionError = null;
+        try
+        {
+            if (runnerChanged) _instanceService.ResetPrefix(instance);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ActionError = $"Couldn't delete the old prefix: {e.Message}";
+        }
+
+        _instanceService.Save(instance);
     }
 
     private void OnInstanceSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

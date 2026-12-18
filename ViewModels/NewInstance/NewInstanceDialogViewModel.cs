@@ -108,6 +108,7 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFoundRows))]
     private IReadOnlyList<FoundRow> _foundRows = [];
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsInPlace))] private bool _isCopy = true;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsWine))] private bool _isProton;
     [ObservableProperty] private string _importName = "";
     [ObservableProperty] private string? _importNameError;
     [ObservableProperty] private string _importFolderPath = "";
@@ -135,6 +136,8 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
     public bool IsZipForm => IsForm && !IsFolderTab;
     public bool IsFolderForm => IsForm && IsFolderTab;
     public bool IsInPlace => !IsCopy;
+    public bool IsWine => !IsProton;
+    private Runner ZipRunner => IsProton ? Runner.Proton : Runner.Wine;
     public bool HasFoundRows => FoundRows.Count > 0;
     public bool HasNoZips => ZipOptions.Count == 0;
     public string KspText => SelectedZip?.Version ?? "–";
@@ -154,12 +157,21 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
         _knownMods = knownMods ?? (() => null);
         _parent = InstanceFolders.ParentFor(settings);
         _isPrimary = !settings.UsableInstances.Any();
+        _isProton = settings.DefaultRunner == Runner.Proton;
         StartInstanceName = settings.UsableInstances.FirstOrDefault(i => i.IsPrimary)?.Name ??
                             settings.UsableInstances.FirstOrDefault()?.Name;
 
         LoadZips(null);
         UpdateSummary();
     }
+
+    partial void OnIsProtonChanged(bool value) => UpdateSummary();
+
+    private string RunnerText(Runner runner) =>
+        runner == Runner.Proton ? ProtonBuilds.ShortName(_settings.DefaultProton) : "Wine";
+
+    private static string PrefixStep(Runner runner) =>
+        runner == Runner.Proton ? "Set up the Proton prefix" : "Set up the Wine prefix";
 
     partial void OnIsFolderTabChanged(bool value)
     {
@@ -436,7 +448,7 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
                 new("KSP", KspText),
                 new("Folder", FolderName),
                 IsCreating ? new("Written", WrittenText) : new("Disk", DiskText),
-                new("Runner", "Wine"),
+                new("Runner", RunnerText(ZipRunner)),
                 new("Mods", "0")
             ];
             SummaryNote = IsCreating ? "" : "The zip is unpacked into the folder. The zip itself stays where it is.";
@@ -459,7 +471,7 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
             new("Compatible", compatible.Length == 0 ? "none" : compatible),
             IsCreating && IsCopy ? new("Written", WrittenText)
                 : new("Disk", scan is null ? "–" : IsCopy ? $"{CopySize} copy" : "in place"),
-            new("Runner", "Wine")
+            new("Runner", scan?.KmrData is not null ? "from KMR" : RunnerText(_settings.DefaultRunner))
         ];
         SummaryNote = IsCreating ? ""
             : IsCopy ? "CKAN can keep using the original folder. The copy is managed by KMR only."
@@ -483,12 +495,13 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
                 new CreateStepRowViewModel("Read the folder"),
                 new CreateStepRowViewModel(IsCopy ? "Copy the files" : "Use the folder in place",
                     IsCopy ? "" : InstanceTexts.ShortPath(scan.Folder)),
-                new CreateStepRowViewModel("Set up the Wine prefix", "on first launch"),
+                new CreateStepRowViewModel(PrefixStep(scan.KmrData?.Runner ?? _settings.DefaultRunner), "on first launch"),
                 new CreateStepRowViewModel("Save the instance")
             ];
             CreatingTitle = $"Adding {ImportName.Trim()}";
             CreatingSubtitle = $"KSP {scan.Version} from {InstanceTexts.ShortPath(scan.Folder)}";
-            var request = new ImportRequest(ImportName.Trim(), scan, mode, ImportFolderPath, IsPrimary);
+            var request = new ImportRequest(ImportName.Trim(), scan, mode, ImportFolderPath, IsPrimary,
+                _settings.DefaultRunner, _settings.DefaultProton);
             run = (progress, cancel) => _creator.ImportAsync(_settings, request, progress, cancel);
         }
         else
@@ -498,12 +511,13 @@ public partial class NewInstanceDialogViewModel : ViewModelBase, IDialogSize
             [
                 new CreateStepRowViewModel("Check the zip"),
                 new CreateStepRowViewModel("Unpack KSP"),
-                new CreateStepRowViewModel("Set up the Wine prefix", "on first launch"),
+                new CreateStepRowViewModel(PrefixStep(ZipRunner), "on first launch"),
                 new CreateStepRowViewModel("Save the instance")
             ];
             CreatingTitle = $"Creating {Name.Trim()}";
             CreatingSubtitle = $"KSP {zip.Version} from {Path.GetFileName(zip.Zip.Path)}";
-            var request = new NewInstanceRequest(Name.Trim(), zip.Zip, FolderPath, Versions.Entries(), IsPrimary);
+            var request = new NewInstanceRequest(Name.Trim(), zip.Zip, FolderPath, Versions.Entries(), IsPrimary,
+                ZipRunner, _settings.DefaultProton);
             run = (progress, cancel) => _creator.CreateFromZipAsync(_settings, request, progress, cancel);
         }
 

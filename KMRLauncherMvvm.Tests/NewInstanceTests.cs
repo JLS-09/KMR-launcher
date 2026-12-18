@@ -238,6 +238,41 @@ public class NewInstanceTests : TempFolderTest
     }
 
     [Fact]
+    public async Task DialogStartsWithTheDefaultRunnerAndCreatesWithIt()
+    {
+        var settings = new AppSettings
+        {
+            InstanceParentFolder = Path.Combine(Temp, "instances"),
+            DefaultRunner = Runner.Proton,
+            DefaultProton = ProtonBuilds.UmuLatest
+        };
+        settings.KspZips.Add(new ZipService().GetVersionFromKspZip(MakeZip("ksp.zip")));
+        Instance? finished = null;
+        var vm = new NewInstanceDialogViewModel(settings, new ZipService(), Creator(), i => finished = i);
+
+        Assert.True(vm.IsProton);
+        Assert.Contains(new SummaryRow("Runner", "UMU-Proton"), vm.Summary);
+
+        await vm.CreateCommand.ExecuteAsync(null);
+
+        Assert.Equal(Runner.Proton, finished!.Runner);
+        Assert.Equal(ProtonBuilds.UmuLatest, finished.ProtonVersion);
+        Assert.Equal("Set up the Proton prefix", vm.Steps[2].Title);
+    }
+
+    [Fact]
+    public void PickingWineInTheDialogShowsInTheSummary()
+    {
+        var settings = new AppSettings { DefaultRunner = Runner.Proton };
+        settings.KspZips.Add(new ZipService().GetVersionFromKspZip(MakeZip("ksp.zip")));
+        var vm = new NewInstanceDialogViewModel(settings, new ZipService(), Creator(), _ => { });
+
+        vm.IsProton = false;
+
+        Assert.Contains(new SummaryRow("Runner", "Wine"), vm.Summary);
+    }
+
+    [Fact]
     public async Task DialogCreatesAndFinishesWithTheInstance()
     {
         var settings = new AppSettings { InstanceParentFolder = Path.Combine(Temp, "instances") };

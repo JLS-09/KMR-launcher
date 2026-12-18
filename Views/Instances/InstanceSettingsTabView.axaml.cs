@@ -26,6 +26,9 @@ public partial class InstanceSettingsTabView : UserControl
         if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path) settings.Prefix = path;
     }
 
+    private void ProtonList_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
+        ProtonButton.Flyout?.Hide();
+
     private void CloseDeleteFlyout(object? sender, RoutedEventArgs e) => DeleteButton.Flyout?.Hide();
 
     private void ConfirmDelete(object? sender, RoutedEventArgs e)

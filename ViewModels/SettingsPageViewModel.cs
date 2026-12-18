@@ -51,6 +51,13 @@ public partial class SettingsPageViewModel : PageViewModel
     [ObservableProperty] private string? _cacheError;
 
     [ObservableProperty] private string _wineDebugText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DefaultIsWine))] private bool _defaultIsProton;
+    [ObservableProperty] private ProtonBuild? _defaultProton;
+    [ObservableProperty] private string _defaultProtonText = "";
+    [ObservableProperty] private IReadOnlyList<ProtonBuild> _protonChoices = [];
+    [ObservableProperty] private IReadOnlyList<ProtonFolderRow> _protonFolders = [];
+    [ObservableProperty] private string _protonFoundText = "";
+    [ObservableProperty] private string? _protonFolderError;
     [ObservableProperty] private string _accentName = "";
 
     [ObservableProperty] private string? _aboutError;
@@ -66,6 +73,7 @@ public partial class SettingsPageViewModel : PageViewModel
     public bool WineFound => WinePathText != "not found";
     public string UmuPathText { get; } = WineLauncher.FindOnPath("umu-run") ?? "not found";
     public bool UmuFound => UmuPathText != "not found";
+    public bool DefaultIsWine => !DefaultIsProton;
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(RemoveUnusedCommand))]
     private bool _hasUnused;
@@ -102,6 +110,8 @@ public partial class SettingsPageViewModel : PageViewModel
         ParallelDownloads = settings.MaxParallelDownloads.ToString(CultureInfo.InvariantCulture);
         FetchOnStartup = settings.FetchOnStartup;
         WineDebugText = DescribeWineDebug(settings.WineDebug);
+        _defaultIsProton = settings.DefaultRunner == Runner.Proton;
+        LoadProtonBuilds();
         ShowAccent(settings.AccentColor);
     }
 
@@ -216,6 +226,63 @@ public partial class SettingsPageViewModel : PageViewModel
         if (settings.WineDebug == level) return;
 
         settings.WineDebug = level;
+        _instances.Save();
+    }
+
+    private void LoadProtonBuilds()
+    {
+        var settings = _instances.Settings;
+        ProtonChoices = ProtonBuilds.Choices(settings.ProtonFolders);
+        var installed = ProtonChoices.Count(c => !ProtonBuilds.IsLatest(c.Value));
+        ProtonFoundText = installed == 1 ? "1 installed build found" : $"{installed} installed builds found";
+        ProtonFolders = [.. settings.ProtonFolders.Select(f => new ProtonFolderRow(f))];
+        DefaultProton = ProtonChoices.FirstOrDefault(c => c.Value == settings.DefaultProton);
+        DefaultProtonText = DefaultProton?.Name ?? $"{ProtonBuilds.ShortName(settings.DefaultProton)} (missing)";
+    }
+
+    public void AddProtonFolder(string path)
+    {
+        ProtonFolderError = null;
+        var folder = path.TrimEnd('/');
+        var settings = _instances.Settings;
+        if (settings.ProtonFolders.Any(f => WinePrefixes.SamePath(f, folder))) return;
+        if (ProtonBuilds.CountIn(folder) == 0)
+        {
+            ProtonFolderError = $"No Proton build in {InstanceTexts.ShortPath(folder)}. Pick a Proton folder " +
+                                "(it has a file named proton) or a folder that holds them.";
+            return;
+        }
+
+        settings.ProtonFolders.Add(folder);
+        _instances.Save();
+        LoadProtonBuilds();
+    }
+
+    [RelayCommand]
+    private void RemoveProtonFolder(ProtonFolderRow row)
+    {
+        ProtonFolderError = null;
+        _instances.Settings.ProtonFolders.RemoveAll(f => f == row.Path);
+        _instances.Save();
+        LoadProtonBuilds();
+    }
+
+    partial void OnDefaultIsProtonChanged(bool value)
+    {
+        var runner = value ? Runner.Proton : Runner.Wine;
+        if (_instances.Settings.DefaultRunner == runner) return;
+
+        _instances.Settings.DefaultRunner = runner;
+        _instances.Save();
+    }
+
+    partial void OnDefaultProtonChanged(ProtonBuild? value)
+    {
+        if (value is null) return;
+        DefaultProtonText = value.Name;
+        if (_instances.Settings.DefaultProton == value.Value) return;
+
+        _instances.Settings.DefaultProton = value.Value;
         _instances.Save();
     }
 

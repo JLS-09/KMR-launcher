@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
+using KMRLauncherMvvm.Services;
 
 namespace KMRLauncherMvvm.Models;
 
@@ -15,6 +16,8 @@ public class Instance(string name, string rootPath, string version)
     public string LaunchArguments { get; set; } = "";
 
     public string PrefixPath { get; set; } = "";
+    public Runner Runner { get; set; } = Runner.Wine;
+    public string ProtonVersion { get; set; } = ProtonBuilds.GeLatest;
     public int PlayTime { get; set; }
     public DateTime LastPlayed { get; set; }
     public bool IsPrimary { get; set; }
