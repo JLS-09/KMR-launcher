@@ -79,6 +79,19 @@ public partial class SettingsPageView : UserControl
         if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) vm.AddKspZip(path);
     }
 
+    private async void AddProtonFolder_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsPageViewModel vm) return;
+        if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storage) return;
+
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Add a Proton build, or a folder of Proton builds",
+            AllowMultiple = false
+        });
+        if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path) vm.AddProtonFolder(path);
+    }
+
     private void ProtonList_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
         DefaultProtonButton.Flyout?.Hide();
 

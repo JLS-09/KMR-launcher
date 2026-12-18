@@ -190,7 +190,8 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         if (!_settingsByPath.TryGetValue(value.RootPath, out var settings) || !settings.HasChanges)
         {
             if (settings is not null) settings.PropertyChanged -= OnInstanceSettingsChanged;
-            settings = new InstanceSettingsViewModel(value, _instanceService.Instances, SaveSettings)
+            settings = new InstanceSettingsViewModel(value, _instanceService.Instances, SaveSettings,
+                ProtonBuilds.Choices(_instanceService.Settings.ProtonFolders))
                 { IsGameRunning = IsGameRunning };
             settings.PropertyChanged += OnInstanceSettingsChanged;
             _settingsByPath[value.RootPath] = settings;

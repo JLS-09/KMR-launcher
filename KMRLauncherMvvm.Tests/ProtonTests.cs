@@ -58,13 +58,71 @@ public class ProtonTests : TempFolderTest
     }
 
     [Fact]
-    public void ChoicesStartWithTheLatestBuilds()
+    public void ChoicesStartWithTheLatestBuildsAndIncludeAddedFolders()
     {
-        Build("tools", "proton-cachyos");
+        var mine = Build("tools", "proton-mine-1");
 
         var choices = ProtonBuilds.Choices([Path.Combine(Temp, "tools")]);
 
-        Assert.Equal(["GE-Proton (latest)", "UMU-Proton (latest)", "proton-cachyos"], choices.Select(c => c.Name));
+        Assert.Equal(["GE-Proton (latest)", "UMU-Proton (latest)"], choices.Take(2).Select(c => c.Name));
+        Assert.Equal(mine, choices.Last().Value);
+    }
+
+    [Fact]
+    public void BuildsAreGroupedByFolderInSearchOrder()
+    {
+        Build("steam", "Proton 9.0 (Beta)");
+        Build("steam", "Proton - Experimental");
+        Directory.CreateDirectory(Path.Combine(Temp, "steam", "Kerbal Space Program"));
+        Build("tools", "GE-Proton10-25");
+
+        var builds = ProtonBuilds.Installed([Path.Combine(Temp, "tools"), Path.Combine(Temp, "steam")]);
+
+        Assert.Equal(["GE-Proton10-25", "Proton - Experimental", "Proton 9.0 (Beta)"], builds.Select(b => b.Name));
+    }
+
+    [Fact]
+    public void AnAddedFolderCanBeOneBuild()
+    {
+        var single = Build("elsewhere", "my-proton");
+
+        var builds = ProtonBuilds.Installed([single]);
+
+        Assert.Equal(single, builds.Single().Value);
+        Assert.Equal(1, ProtonBuilds.CountIn(single));
+        Assert.Equal(1, ProtonBuilds.CountIn(Path.Combine(Temp, "elsewhere")));
+        Assert.Equal(0, ProtonBuilds.CountIn(Path.Combine(Temp, "nothing")));
+    }
+
+    [Fact]
+    public void SteamLibrariesComeFromLibraryFoldersVdf()
+    {
+        const string vdf = """
+            "libraryfolders"
+            {
+                "0"
+                {
+                    "path"		"/home/me/.local/share/Steam"
+                    "label"		""
+                }
+                "1"
+                {
+                    "path"		"/mnt/games/SteamLibrary"
+                }
+            }
+            """;
+
+        Assert.Equal(["/home/me/.local/share/Steam", "/mnt/games/SteamLibrary"], ProtonBuilds.ParseLibraryFolders(vdf));
+    }
+
+    [Fact]
+    public void OlderBuildsKeepWineserverInDist()
+    {
+        var build = Build("tools", "Proton 5.13");
+        Directory.CreateDirectory(Path.Combine(build, "dist", "bin"));
+        File.WriteAllText(Path.Combine(build, "dist", "bin", "wineserver"), "");
+
+        Assert.Equal(Path.Combine(build, "dist", "bin", "wineserver"), ProtonBuilds.WineServer(build));
     }
 
     [Theory]

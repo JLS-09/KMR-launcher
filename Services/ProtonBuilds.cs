@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace KMRLauncherMvvm.Services;
 
@@ -13,38 +14,87 @@ public static class ProtonBuilds
     public const string UmuLatest = "UMU-Proton";
 
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static readonly string Steam = Path.Combine(Home, ".local", "share", "Steam");
+    private static readonly string FlatpakSteam = Path.Combine(Home, ".var", "app", "com.valvesoftware.Steam", "data", "Steam");
 
-    public static readonly string UmuFolder = Path.Combine(Home, ".local", "share", "Steam", "compatibilitytools.d");
+    public static readonly string UmuFolder = Path.Combine(Steam, "compatibilitytools.d");
 
-    public static readonly string[] Folders =
-    [
-        UmuFolder,
-        Path.Combine(Home, ".steam", "root", "compatibilitytools.d"),
-        "/usr/share/steam/compatibilitytools.d"
-    ];
+    public static List<string> SearchFolders(IEnumerable<string>? extra = null)
+    {
+        List<string> folders =
+        [
+            UmuFolder,
+            Path.Combine(Home, ".steam", "root", "compatibilitytools.d"),
+            Path.Combine(FlatpakSteam, "compatibilitytools.d"),
+            "/usr/share/steam/compatibilitytools.d",
+            Path.Combine(Home, ".local", "share", "umu", "compatibilitytools"),
+            Path.Combine(Home, ".config", "heroic", "tools", "proton")
+        ];
+        foreach (var steam in new[] { Steam, FlatpakSteam })
+            folders.AddRange(SteamLibraries(steam).Select(l => Path.Combine(l, "steamapps", "common")));
+        folders.AddRange(extra ?? []);
+        return folders;
+    }
 
-    public static List<ProtonBuild> Choices(IEnumerable<string>? folders = null) =>
+    public static List<string> SteamLibraries(string steamRoot)
+    {
+        var file = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
+        try
+        {
+            if (File.Exists(file)) return [steamRoot, .. ParseLibraryFolders(File.ReadAllText(file))];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return [steamRoot];
+    }
+
+    public static IEnumerable<string> ParseLibraryFolders(string vdf) =>
+        Regex.Matches(vdf, "\"path\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"")
+            .Select(m => m.Groups[1].Value.Replace("\\\\", "\\"));
+
+    public static List<ProtonBuild> Choices(IEnumerable<string>? extraFolders = null) =>
     [
         new(GeLatest, Describe(GeLatest), "downloaded and kept up to date by umu-run"),
         new(UmuLatest, Describe(UmuLatest), "umu-run's default, downloaded by umu-run"),
-        .. Installed(folders ?? Folders)
+        .. Installed(SearchFolders(extraFolders))
     ];
 
     public static List<ProtonBuild> Installed(IEnumerable<string> folders)
     {
         var seen = new HashSet<string>();
         var builds = new List<ProtonBuild>();
+        var newestFirst = Comparer<string>.Create((a, b) => CkanVersion.Compare(b, a));
 
         foreach (var folder in folders.Where(Directory.Exists))
-        foreach (var dir in Directory.GetDirectories(folder))
         {
-            if (!IsBuild(dir)) continue;
-            var real = RealPath(dir);
-            if (!seen.Add(real)) continue;
-            builds.Add(new ProtonBuild(dir, Path.GetFileName(dir), Shorten(folder)));
+            var isBuild = IsBuild(folder);
+            var found = isBuild ? [folder] : SafeSubfolders(folder).Where(IsBuild);
+            var detail = Shorten(isBuild ? Path.GetDirectoryName(folder.TrimEnd('/')) ?? folder : folder);
+            foreach (var dir in found.OrderBy(d => Path.GetFileName(d.TrimEnd('/')), newestFirst))
+            {
+                if (!seen.Add(RealPath(dir))) continue;
+                builds.Add(new ProtonBuild(dir, Path.GetFileName(dir.TrimEnd('/')), detail));
+            }
         }
 
-        return builds.OrderByDescending(b => b.Name, Comparer<string>.Create(CkanVersion.Compare)).ToList();
+        return builds;
+    }
+
+    public static int CountIn(string folder) =>
+        !Directory.Exists(folder) ? 0 : IsBuild(folder) ? 1 : SafeSubfolders(folder).Count(IsBuild);
+
+    private static IEnumerable<string> SafeSubfolders(string folder)
+    {
+        try
+        {
+            return Directory.GetDirectories(folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     private static string Shorten(string path) =>
@@ -73,8 +123,8 @@ public static class ProtonBuilds
         var build = IsLatest(value) ? Newest(umuFolder ?? UmuFolder, value) : value;
         if (build is null) return null;
 
-        var path = Path.Combine(build, "files", "bin", "wineserver");
-        return File.Exists(path) ? path : null;
+        return new[] { "files", "dist" }.Select(d => Path.Combine(build, d, "bin", "wineserver"))
+            .FirstOrDefault(File.Exists);
     }
 
     private static string? Newest(string folder, string prefix) =>

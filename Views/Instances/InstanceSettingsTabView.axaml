@@ -112,6 +112,7 @@
                                     </Grid>
                                     <Button.Flyout>
                                         <Flyout Placement="BottomEdgeAlignedLeft">
+                                            <StackPanel Spacing="8">
                                             <ListBox MinWidth="280" Background="Transparent"
                                                      ItemsSource="{Binding ProtonChoices}"
                                                      SelectedItem="{Binding SelectedProton}"
@@ -125,6 +126,10 @@
                                                     </DataTemplate>
                                                 </ListBox.ItemTemplate>
                                             </ListBox>
+                                            <TextBlock Classes="muted size11" Margin="8 0 8 4" MaxWidth="300"
+                                                       TextWrapping="Wrap" HorizontalAlignment="Left"
+                                                       Text="Missing a build? Add its folder in Settings → Launching → Proton builds." />
+                                            </StackPanel>
                                         </Flyout>
                                     </Button.Flyout>
                                 </Button>

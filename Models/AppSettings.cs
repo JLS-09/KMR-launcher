@@ -27,6 +27,7 @@ public class AppSettings
 
     public Runner DefaultRunner { get; set; } = Runner.Wine;
     public string DefaultProton { get; set; } = ProtonBuilds.GeLatest;
+    public List<string> ProtonFolders { get; set; } = [];
 
     public string AccentColor { get; set; } = "#DF0105";
 
