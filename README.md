@@ -29,8 +29,8 @@ Keep separate KSP installs side by side, each with its own mods, Wine prefix and
 
 > [!WARNING]
 > **Version 0.2: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
-> - **Linux only.** KSP runs through Wine. Windows and macOS aren't supported yet.
-> - **Not there yet:** backups and launching through Proton. See the [roadmap](#roadmap).
+> - **Linux only.** KSP runs through Wine or Proton. Windows and macOS aren't supported yet.
+> - **Not there yet:** backups and log files. See the [roadmap](#roadmap).
 > - **Not affiliated with CKAN.** If a mod installed by KMR misbehaves, please [report it here](#reporting-problems), not to the mod's author or to CKAN.
 
 ### Try it with your current CKAN install
@@ -42,12 +42,12 @@ Already using CKAN? Choose **New instance → From a KSP folder → Copy into KM
 - **Home:** continue with your last-played instance, with a pre-flight check of its mods; see updates, mods not listed for your KSP version, replaced mods and unused downloads across all instances; see what's new on CKAN since your last sync, with updates for your mods one click away; and find the most downloaded mods for your primary instance.
 - **Startup window:** fetches CKAN-meta and checks your instances for updates before the main window opens, or skips the fetch and uses the cached mod list.
 - **Offline:** when GitHub can't be reached, retry or continue with the last synced mod list. A banner shows which list you're using, and mods that are already downloaded can still be installed.
-- **Instances:** create one from a KSP zip, or from a KSP folder you already have (copied into KMR or used in place, with CKAN-installed mods imported). Each instance has its own mods, Wine prefix, launch arguments and compatible KSP versions.
+- **Instances:** create one from a KSP zip, or from a KSP folder you already have (copied into KMR or used in place, with CKAN-installed mods imported). Each instance has its own mods, runner (Wine or Proton), prefix, launch arguments and compatible KSP versions.
 - **Discover:** search and filter every mod in [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta), with each mod and version marked against your instance: fits, installed, update available, or not for this KSP version.
 - **Dependencies like CKAN:** version ranges, KSP compatibility, conflicts, `provides`, recommendations and suggestions, and choices between alternatives. Problems are shown before anything is installed.
 - **Safe installs:** parallel downloads with mirrors, hash checks and a shared cache, CKAN install directives, and a full rollback if something fails or you cancel.
 - **Installed mods:** see why each mod is there, update one or all, replace mods that were renamed (`replaced_by`), and remove mods together with dependencies nothing needs anymore.
-- **Launching:** start and stop KSP through Wine, with playtime per instance.
+- **Launching:** start and stop KSP through Wine or through Proton (via `umu-run`, with GE-Proton, UMU-Proton or a Proton build you have installed), with playtime per instance.
 
 ## Roadmap
 
@@ -55,7 +55,7 @@ The plan for the next versions. The order can still change.
 
 | Version | Focus | What's coming |
 |---|---|---|
-| **0.3** | Launching and logs | • **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
+| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
 | **0.4** | Sharing and backups | • **Export and import** instances as a `.ckan` modpack, compatible with CKAN<br>• **Backup and restore** an instance's mods and saves<br>• **KSP zips from an instance:** a modded instance as a starting point for new ones |
 | **0.5** | More mod sources | • **Extra metadata repositories** next to CKAN-meta<br>• **Compact layout** and quick search across mods, instances and actions |
 | Later | Other platforms | • **Windows and macOS** support |
@@ -64,7 +64,7 @@ The plan for the next versions. The order can still change.
 
 **Requirements**
 - Linux (x64)
-- Wine on your `PATH`
+- Wine on your `PATH`, or [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher) (`umu-run`) to run with Proton
 - A KSP 1 zip, or a KSP folder you already have (for example Steam's)
 
 Download `KMR-launcher-<version>-linux-x64.tar.gz` from the [latest release](https://github.com/JLS-09/KMR-launcher/releases/latest), then:
@@ -81,7 +81,7 @@ On first start, the launcher clones CKAN-meta before the main window opens. This
 
 To uninstall, delete the `KMR-launcher` folder, `~/.local/share/kmrLauncher` (mod list and download cache) and `~/.config/kmrLauncher` (settings and the Wine prefixes). Your instances are in `~/.local/share/KMR/instances/` (or the folder you picked) and stay until you delete them.
 
-If a heavily modded instance (such as RP-1) crashes while loading under Wine, add `-force-glcore` to its launch arguments (the instance's Settings tab on the Instances page). It makes KSP use OpenGL directly instead of Wine's Direct3D 11 layer.
+If a heavily modded instance (such as RP-1) crashes while loading under Wine, switch it to Proton in its Settings tab on the Instances page. Proton brings DXVK, so KSP renders through Vulkan instead of Wine's Direct3D 11 layer. Switching the runner deletes the instance's prefix and makes a new one on the next launch. Your saves and mods stay, only KSP's own settings such as the resolution start over. To stay on Wine instead, add `-force-glcore` to the launch arguments. It makes KSP use OpenGL directly.
 
 ## Reporting problems
 
@@ -106,7 +106,7 @@ If the app still shows an old screen after pulling changes, run `dotnet clean` a
 
 **Running the tests**
 
-The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, instance management, and the startup and Home data (update checks, the CKAN-meta changes since the last sync, popular mods) and offline mode:
+The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, instance management, the startup and Home data (update checks, the CKAN-meta changes since the last sync, popular mods), offline mode and the Proton settings:
 
 ```bash
 dotnet test
@@ -120,13 +120,13 @@ dotnet test
 | Path | Contents |
 |---|---|
 | `~/.config/kmrLauncher/settings.json` | App settings, KSP zips, the list of instance folders, which one is primary, and the folder new instances go in |
-| `<instance>/.kmr/instance.json` | The instance's name, KSP version, compatible KSP versions, launch arguments, Wine prefix path, playtime and last played |
+| `<instance>/.kmr/instance.json` | The instance's name, KSP version, compatible KSP versions, launch arguments, runner and Proton version, prefix path, playtime and last played |
 | `<instance>/.kmr/mods.json` | The instance's installed mods and the files each one owns |
 | `~/.local/share/kmrLauncher/mods.json` | Cached, parsed mod list |
 | `~/.local/share/kmrLauncher/cache/ckan-meta/` | Local clone of CKAN-meta |
 | `~/.local/share/kmrLauncher/cache/downloads/` | Verified mod downloads, shared by all instances |
 | `~/.local/share/KMR/instances/` | New instances, unless you pick another folder in the New instance dialog |
-| `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
+| `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine or Proton prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
 | `~/.local/share/kmrLauncher/sync.json` | Time and commit of the last CKAN-meta fetch, and the last fetch error |
 | `~/.local/share/kmrLauncher/home.json` | What the Home page shows: update checks per instance, unused downloads, what changed in CKAN-meta at the last sync, and popular mods for the primary instance |
 

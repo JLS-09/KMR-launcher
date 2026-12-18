@@ -103,6 +103,10 @@ public static class InstanceTexts
         var separator = summary.IndexOf(" · ", StringComparison.Ordinal);
         return separator < 0 ? $"Compatible: {instance.Version} only" : $"Compatible: {summary[(separator + 3)..]}";
     }
+
+    public static string Runner(Instance instance) => instance.Runner == Models.Runner.Proton
+        ? $"Proton · {ProtonBuilds.ShortName(instance.ProtonVersion)}"
+        : "Wine";
 }
 public sealed class InstanceSummary(Instance instance)
 {
@@ -110,6 +114,7 @@ public sealed class InstanceSummary(Instance instance)
     public bool IsPrimary { get; } = instance.IsPrimary;
     public string KspText { get; } = $"KSP {instance.Version}";
     public string CompatibleText { get; } = InstanceTexts.Compatible(instance);
+    public string RunnerText { get; } = InstanceTexts.Runner(instance);
     public string PathText { get; } = InstanceTexts.ShortPath(instance.RootPath);
     public string PlayTime { get; } = InstanceTexts.PlayTime(instance);
     public string LastPlayed { get; } = InstanceTexts.LastPlayed(instance);

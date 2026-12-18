@@ -267,12 +267,9 @@
                                     <Border Classes="segmented" HorizontalAlignment="Left">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
                                             <RadioButton Classes="segment big" GroupName="newInstanceRunner"
-                                                         IsChecked="True" Content="Wine" />
-                                            <!-- Placeholder: Proton comes with Phase 8 -->
-                                            <Border Classes="soon" ToolTip.Tip="Proton (umu-run) comes in Phase 8">
-                                                <RadioButton Classes="segment big" GroupName="newInstanceRunner"
-                                                             Content="Proton (umu-run)" />
-                                            </Border>
+                                                         IsChecked="{Binding IsWine, Mode=OneWay}" Content="Wine" />
+                                            <RadioButton Classes="segment big" GroupName="newInstanceRunner"
+                                                         IsChecked="{Binding IsProton}" Content="Proton (umu-run)" />
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>

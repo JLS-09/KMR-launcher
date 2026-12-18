@@ -7,6 +7,7 @@
              xmlns:settings="clr-namespace:KMRLauncherMvvm.ViewModels.Settings"
              xmlns:controls="using:KMRLauncherMvvm.Controls"
              xmlns:models="clr-namespace:KMRLauncherMvvm.Models"
+             xmlns:services="using:KMRLauncherMvvm.Services"
              x:DataType="vm:SettingsPageViewModel"
              x:Class="KMRLauncherMvvm.Views.SettingsPageView"
              Foreground="{DynamicResource TextPrimary}">
@@ -427,11 +428,9 @@
                                     <Border Classes="segmented raised">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
                                             <RadioButton Classes="segment big" GroupName="defaultRunner" Content="Wine"
-                                                         IsChecked="True" />
-                                            <Border Classes="soon" ToolTip.Tip="Proton comes in Phase 8">
-                                                <RadioButton Classes="segment big" GroupName="defaultRunnerSoon"
-                                                             Content="Proton (umu-run)" />
-                                            </Border>
+                                                         IsChecked="{Binding DefaultIsWine, Mode=OneWay}" />
+                                            <RadioButton Classes="segment big" GroupName="defaultRunner"
+                                                         Content="Proton (umu-run)" IsChecked="{Binding DefaultIsProton}" />
                                         </StackPanel>
                                     </Border>
                                 </WrapPanel>
@@ -473,7 +472,7 @@
                                     </StackPanel>
                                     <TextBlock Classes="muted size12" VerticalAlignment="Center"
                                                IsVisible="{Binding !UmuFound}"
-                                               Text="not found · only needed for Proton (Phase 8)" />
+                                               Text="not found · only needed for Proton" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -484,15 +483,33 @@
                                     <TextBlock Classes="rowTitle" Text="Default Proton" />
                                 </StackPanel>
                                 <StackPanel Classes="rowValue rowControls">
-                                    <Border Classes="soon" ToolTip.Tip="Proton comes in Phase 8">
-                                        <Button Classes="secondary" MinWidth="240" HorizontalContentAlignment="Stretch">
-                                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
-                                                <TextBlock Text="GE-Proton (latest)" VerticalAlignment="Center" />
-                                                <controls:StrokeIcon Grid.Column="1" Data="{StaticResource IconChevronDown}"
-                                                                     Size="16" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Button>
-                                    </Border>
+                                    <Button Name="DefaultProtonButton" Classes="secondary" MinWidth="240"
+                                            HorizontalContentAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding DefaultProtonText}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <controls:StrokeIcon Grid.Column="1" Data="{StaticResource IconChevronDown}"
+                                                                 Size="16" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                                <ListBox MinWidth="280" Background="Transparent"
+                                                         ItemsSource="{Binding ProtonChoices}"
+                                                         SelectedItem="{Binding DefaultProton}"
+                                                         SelectionChanged="ProtonList_OnSelectionChanged">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="services:ProtonBuild">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock Classes="size13 medium" Text="{Binding Name}" />
+                                                                <TextBlock Classes="mono muted size11"
+                                                                           Text="{Binding Detail}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
                                 </StackPanel>
                             </Grid>
                         </Border>

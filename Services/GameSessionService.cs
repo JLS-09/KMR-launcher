@@ -13,6 +13,7 @@ public class GameSessionService(InstanceService instances)
     public bool IsRunning => Running is not null;
 
     private Process? _process;
+    private string? _protonVersion;
 
     public event Action? Changed;
 
@@ -41,9 +42,16 @@ public class GameSessionService(InstanceService instances)
         if (string.IsNullOrWhiteSpace(instance.PrefixPath))
             instance.PrefixPath = WinePrefixes.DefaultFor(instance, instances.Instances);
 
-        var process = WineLauncher.Launch(instance.PrefixPath, Path.Combine(instance.RootPath, "KSP_x64.exe"),
-            Instance.SplitArguments(instance.LaunchArguments), instances.Settings.WineDebug);
+        var exe = Path.Combine(instance.RootPath, "KSP_x64.exe");
+        var args = Instance.SplitArguments(instance.LaunchArguments);
+        var debug = instances.Settings.WineDebug;
+        var proton = instance.Runner == Runner.Proton;
+
+        var process = proton
+            ? WineLauncher.LaunchProton(instance.PrefixPath, exe, instance.ProtonVersion, args, debug)
+            : WineLauncher.Launch(instance.PrefixPath, exe, args, debug);
         _process = process;
+        _protonVersion = proton ? instance.ProtonVersion : null;
         var started = process.StartTime;
 
         process.OutputDataReceived += (_, e) =>
@@ -65,6 +73,7 @@ public class GameSessionService(InstanceService instances)
     public void Stop()
     {
         if (_process is { } process && Running is { } instance)
-            WineLauncher.Stop(process, instance.PrefixPath);
+            WineLauncher.Stop(process, instance.PrefixPath,
+                _protonVersion is null ? null : ProtonBuilds.WineServer(_protonVersion) ?? "");
     }
 }

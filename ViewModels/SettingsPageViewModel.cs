@@ -51,6 +51,9 @@ public partial class SettingsPageViewModel : PageViewModel
     [ObservableProperty] private string? _cacheError;
 
     [ObservableProperty] private string _wineDebugText = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(DefaultIsWine))] private bool _defaultIsProton;
+    [ObservableProperty] private ProtonBuild? _defaultProton;
+    [ObservableProperty] private string _defaultProtonText = "";
     [ObservableProperty] private string _accentName = "";
 
     [ObservableProperty] private string? _aboutError;
@@ -66,6 +69,8 @@ public partial class SettingsPageViewModel : PageViewModel
     public bool WineFound => WinePathText != "not found";
     public string UmuPathText { get; } = WineLauncher.FindOnPath("umu-run") ?? "not found";
     public bool UmuFound => UmuPathText != "not found";
+    public bool DefaultIsWine => !DefaultIsProton;
+    public IReadOnlyList<ProtonBuild> ProtonChoices { get; } = ProtonBuilds.Choices();
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(RemoveUnusedCommand))]
     private bool _hasUnused;
@@ -102,6 +107,9 @@ public partial class SettingsPageViewModel : PageViewModel
         ParallelDownloads = settings.MaxParallelDownloads.ToString(CultureInfo.InvariantCulture);
         FetchOnStartup = settings.FetchOnStartup;
         WineDebugText = DescribeWineDebug(settings.WineDebug);
+        _defaultIsProton = settings.DefaultRunner == Runner.Proton;
+        _defaultProton = ProtonChoices.FirstOrDefault(c => c.Value == settings.DefaultProton);
+        DefaultProtonText = _defaultProton?.Name ?? ProtonBuilds.Describe(settings.DefaultProton);
         ShowAccent(settings.AccentColor);
     }
 
@@ -216,6 +224,25 @@ public partial class SettingsPageViewModel : PageViewModel
         if (settings.WineDebug == level) return;
 
         settings.WineDebug = level;
+        _instances.Save();
+    }
+
+    partial void OnDefaultIsProtonChanged(bool value)
+    {
+        var runner = value ? Runner.Proton : Runner.Wine;
+        if (_instances.Settings.DefaultRunner == runner) return;
+
+        _instances.Settings.DefaultRunner = runner;
+        _instances.Save();
+    }
+
+    partial void OnDefaultProtonChanged(ProtonBuild? value)
+    {
+        if (value is null) return;
+        DefaultProtonText = value.Name;
+        if (_instances.Settings.DefaultProton == value.Value) return;
+
+        _instances.Settings.DefaultProton = value.Value;
         _instances.Save();
     }
 

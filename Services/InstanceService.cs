@@ -67,9 +67,12 @@ public class InstanceService
         return result;
     }
 
-    public bool OwnsPrefix(Instance instance) =>
-        WinePrefixes.IsManaged(instance.PrefixPath) &&
-        !Instances.Any(i => i != instance && WinePrefixes.SamePath(i.PrefixPath, instance.PrefixPath));
+    public bool OwnsPrefix(Instance instance) => WinePrefixes.Owns(instance, instance.PrefixPath, Instances);
+
+    public void ResetPrefix(Instance instance)
+    {
+        if (OwnsPrefix(instance) && Directory.Exists(instance.PrefixPath)) Directory.Delete(instance.PrefixPath, true);
+    }
 
     public async Task DeleteAsync(Instance instance)
     {

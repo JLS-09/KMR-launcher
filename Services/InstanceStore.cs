@@ -14,6 +14,8 @@ public class InstanceInfoFile
     public List<string> CompatibleKspVersions { get; set; } = [];
     public string LaunchArguments { get; set; } = "";
     public string PrefixPath { get; set; } = "";
+    public Runner Runner { get; set; } = Runner.Wine;
+    public string ProtonVersion { get; set; } = ProtonBuilds.GeLatest;
     public int PlayTime { get; set; }
     public DateTime LastPlayed { get; set; }
 
@@ -24,6 +26,8 @@ public class InstanceInfoFile
         CompatibleKspVersions = instance.CompatibleKspVersions,
         LaunchArguments = instance.LaunchArguments,
         PrefixPath = instance.PrefixPath,
+        Runner = instance.Runner,
+        ProtonVersion = instance.ProtonVersion,
         PlayTime = instance.PlayTime,
         LastPlayed = instance.LastPlayed
     };
@@ -76,6 +80,8 @@ public static class InstanceStore
                 CompatibleKspVersions = info.CompatibleKspVersions ?? [],
                 LaunchArguments = info.LaunchArguments ?? "",
                 PrefixPath = info.PrefixPath ?? "",
+                Runner = info.Runner,
+                ProtonVersion = string.IsNullOrWhiteSpace(info.ProtonVersion) ? ProtonBuilds.GeLatest : info.ProtonVersion,
                 PlayTime = info.PlayTime,
                 LastPlayed = info.LastPlayed,
                 Mods = mods.Mods ?? [],

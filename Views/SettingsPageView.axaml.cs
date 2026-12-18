@@ -79,6 +79,9 @@ public partial class SettingsPageView : UserControl
         if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) vm.AddKspZip(path);
     }
 
+    private void ProtonList_OnSelectionChanged(object? sender, SelectionChangedEventArgs e) =>
+        DefaultProtonButton.Flyout?.Hide();
+
     private void CloseCacheFlyouts(object? sender, RoutedEventArgs e)
     {
         RemoveUnusedButton.Flyout?.Hide();
