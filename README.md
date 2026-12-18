@@ -47,7 +47,7 @@ Already using CKAN? Choose **New instance → From a KSP folder → Copy into KM
 - **Dependencies like CKAN:** version ranges, KSP compatibility, conflicts, `provides`, recommendations and suggestions, and choices between alternatives. Problems are shown before anything is installed.
 - **Safe installs:** parallel downloads with mirrors, hash checks and a shared cache, CKAN install directives, and a full rollback if something fails or you cancel.
 - **Installed mods:** see why each mod is there, update one or all, replace mods that were renamed (`replaced_by`), and remove mods together with dependencies nothing needs anymore.
-- **Launching:** start and stop KSP through Wine or through Proton (via `umu-run`, with GE-Proton, UMU-Proton or a Proton build you have installed), with playtime per instance.
+- **Launching:** start and stop KSP through Wine or through Proton (via `umu-run`, with GE-Proton, UMU-Proton or a Proton build you have installed), with playtime per instance. While umu-run downloads Proton or the Steam Runtime, the sidebar shows what it's doing until KSP starts.
 
 ## Roadmap
 
