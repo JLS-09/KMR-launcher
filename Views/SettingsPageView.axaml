@@ -7,6 +7,7 @@
              xmlns:settings="clr-namespace:KMRLauncherMvvm.ViewModels.Settings"
              xmlns:controls="using:KMRLauncherMvvm.Controls"
              xmlns:models="clr-namespace:KMRLauncherMvvm.Models"
+             xmlns:services="using:KMRLauncherMvvm.Services"
              x:DataType="vm:SettingsPageViewModel"
              x:Class="KMRLauncherMvvm.Views.SettingsPageView"
              Foreground="{DynamicResource TextPrimary}">
@@ -427,11 +428,9 @@
                                     <Border Classes="segmented raised">
                                         <StackPanel Orientation="Horizontal" Spacing="2">
                                             <RadioButton Classes="segment big" GroupName="defaultRunner" Content="Wine"
-                                                         IsChecked="True" />
-                                            <Border Classes="soon" ToolTip.Tip="Proton comes in Phase 8">
-                                                <RadioButton Classes="segment big" GroupName="defaultRunnerSoon"
-                                                             Content="Proton (umu-run)" />
-                                            </Border>
+                                                         IsChecked="{Binding DefaultIsWine, Mode=OneWay}" />
+                                            <RadioButton Classes="segment big" GroupName="defaultRunner"
+                                                         Content="Proton (umu-run)" IsChecked="{Binding DefaultIsProton}" />
                                         </StackPanel>
                                     </Border>
                                 </WrapPanel>
@@ -473,7 +472,60 @@
                                     </StackPanel>
                                     <TextBlock Classes="muted size12" VerticalAlignment="Center"
                                                IsVisible="{Binding !UmuFound}"
-                                               Text="not found · only needed for Proton (Phase 8)" />
+                                               Text="not found · only needed for Proton" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Classes="settingsRow">
+                            <Grid Classes="settingsGrid" ColumnDefinitions="220, *" RowDefinitions="Auto, Auto"
+                                  ColumnSpacing="24">
+                                <StackPanel Classes="rowLabel">
+                                    <TextBlock Classes="rowTitle" Text="Proton builds" />
+                                    <TextBlock Classes="rowHint"
+                                               Text="Found in Steam, Heroic, umu and compatibilitytools.d. Add folders for builds kept anywhere else." />
+                                </StackPanel>
+                                <StackPanel Classes="rowValue" Spacing="8">
+                                    <StackPanel Classes="rowControls">
+                                        <TextBlock Classes="secondary size12" VerticalAlignment="Center"
+                                                   Text="{Binding ProtonFoundText}" />
+                                        <Button Classes="secondary small" Click="AddProtonFolder_OnClick">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <controls:StrokeIcon Data="{StaticResource IconPlus}" Size="14"
+                                                                     VerticalAlignment="Center" />
+                                                <TextBlock Text="Add folder" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                    <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="560" />
+                                    </Grid.ColumnDefinitions>
+                                    <ItemsControl ItemsSource="{Binding ProtonFolders}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="settings:ProtonFolderRow">
+                                                <Grid ColumnDefinitions="*, Auto, 32" ColumnSpacing="12">
+                                                    <TextBlock Grid.Column="0" Classes="mono secondary size12"
+                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding PathText}" ToolTip.Tip="{Binding Path}" />
+                                                    <TextBlock Grid.Column="1" Classes="mono muted size12"
+                                                               Classes.warningText="{Binding IsEmpty}"
+                                                               VerticalAlignment="Center" Text="{Binding CountText}" />
+                                                    <Button Grid.Column="2" Classes="ghost small icon" CornerRadius="8"
+                                                            HorizontalAlignment="Right"
+                                                            AutomationProperties.Name="{Binding RemoveLabel}"
+                                                            ToolTip.Tip="Remove from the list. The folder stays where it is."
+                                                            Command="{Binding $parent[UserControl].((vm:SettingsPageViewModel)DataContext).RemoveProtonFolderCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <controls:StrokeIcon Data="{StaticResource IconTrash}" Size="16" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </Grid>
+                                    <TextBlock Classes="size12 errorText" TextWrapping="Wrap" MaxWidth="560"
+                                               HorizontalAlignment="Left" LineHeight="18" Text="{Binding ProtonFolderError}"
+                                               IsVisible="{Binding ProtonFolderError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -484,15 +536,33 @@
                                     <TextBlock Classes="rowTitle" Text="Default Proton" />
                                 </StackPanel>
                                 <StackPanel Classes="rowValue rowControls">
-                                    <Border Classes="soon" ToolTip.Tip="Proton comes in Phase 8">
-                                        <Button Classes="secondary" MinWidth="240" HorizontalContentAlignment="Stretch">
-                                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
-                                                <TextBlock Text="GE-Proton (latest)" VerticalAlignment="Center" />
-                                                <controls:StrokeIcon Grid.Column="1" Data="{StaticResource IconChevronDown}"
-                                                                     Size="16" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Button>
-                                    </Border>
+                                    <Button Name="DefaultProtonButton" Classes="secondary" MinWidth="240"
+                                            HorizontalContentAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding DefaultProtonText}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <controls:StrokeIcon Grid.Column="1" Data="{StaticResource IconChevronDown}"
+                                                                 Size="16" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Button.Flyout>
+                                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                                <ListBox MinWidth="280" Background="Transparent"
+                                                         ItemsSource="{Binding ProtonChoices}"
+                                                         SelectedItem="{Binding DefaultProton}"
+                                                         SelectionChanged="ProtonList_OnSelectionChanged">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="services:ProtonBuild">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock Classes="size13 medium" Text="{Binding Name}" />
+                                                                <TextBlock Classes="mono muted size11"
+                                                                           Text="{Binding Detail}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                            </Flyout>
+                                        </Button.Flyout>
+                                    </Button>
                                 </StackPanel>
                             </Grid>
                         </Border>

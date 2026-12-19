@@ -248,9 +248,8 @@
                         <Border Classes="chip plain">
                             <TextBlock Classes="mono" Text="{Binding Summary.CompatibleText, FallbackValue=''}" />
                         </Border>
-                        <!-- Wine is the only runner until the Proton work (Phase 8) -->
                         <Border Classes="chip plain">
-                            <TextBlock Text="Wine" />
+                            <TextBlock Text="{Binding Summary.RunnerText, FallbackValue=''}" />
                         </Border>
                         <TextBlock Classes="mono muted size12" Text="{Binding Summary.PathText, FallbackValue=''}"
                                    VerticalAlignment="Center" Margin="6 0 0 0" />

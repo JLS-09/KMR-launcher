@@ -72,6 +72,10 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _isRunning;
     [ObservableProperty] private string _runningInstanceName = "";
     [ObservableProperty] private string _runningTime = "00:00:00";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsStarting), nameof(RunningLabel))]
+    private string? _runningStep;
+    public bool IsStarting => RunningStep is not null;
+    public string RunningLabel => IsStarting ? "STARTING" : "RUNNING";
     [ObservableProperty] private string? _launchError;
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSettingsProblem))]
@@ -109,6 +113,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _api = api;
         _session = session;
         session.Changed += OnSessionChanged;
+        session.LaunchFailed += (instance, message) => LaunchError = $"Couldn't launch {instance.Name}: {message}";
         navigation.NavigationRequested += (page, parameter) =>
         {
             ShowPage(page);
@@ -247,14 +252,17 @@ public partial class MainWindowViewModel : ViewModelBase
         IsRunning = _session.IsRunning;
         if (_session.Running is { } running)
         {
+            LaunchError = null;
             RunningInstanceName = running.Name;
-            RunningTime = "00:00:00";
+            RunningStep = _session.Step;
             _runningSince = _session.StartedAt;
+            RunningTime = (DateTime.Now - _runningSince).ToString(@"hh\:mm\:ss");
             _runningTimer.Start();
         }
         else
         {
             _runningTimer.Stop();
+            RunningStep = null;
         }
     }
 

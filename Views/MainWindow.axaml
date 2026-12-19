@@ -58,7 +58,7 @@
                                     <Grid ColumnDefinitions="Auto, Auto, *">
                                         <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource StatusFits}"
                                                  VerticalAlignment="Center" Margin="0 0 8 0" />
-                                        <TextBlock Grid.Column="1" Classes="label fitsText" Text="RUNNING"
+                                        <TextBlock Grid.Column="1" Classes="label fitsText" Text="{Binding RunningLabel}"
                                                    LineHeight="16" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" Classes="mono secondary size12" LineHeight="17.4"
                                                    Text="{Binding RunningTime}" HorizontalAlignment="Right"
@@ -66,6 +66,13 @@
                                     </Grid>
                                     <TextBlock Classes="size13 medium" Text="{Binding RunningInstanceName}"
                                                LineHeight="18.85" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Spacing="6" IsVisible="{Binding IsStarting}">
+                                        <TextBlock Classes="size12 secondary" Text="{Binding RunningStep}"
+                                                   TextWrapping="Wrap" LineHeight="17" />
+                                        <ProgressBar Height="4" MinHeight="4" MinWidth="0" CornerRadius="2" IsIndeterminate="True"
+                                                     Background="{DynamicResource Off}"
+                                                     Foreground="{DynamicResource StatusFits}" />
+                                    </StackPanel>
                                     <Grid ColumnDefinitions="*, 6, *">
                                         <Border Grid.Column="0" Background="Transparent"
                                                 ToolTip.Tip="Logs come in Phase 8. Until then the game's output goes to the console.">

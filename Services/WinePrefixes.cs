@@ -45,6 +45,9 @@ public static class WinePrefixes
         !string.IsNullOrWhiteSpace(prefixPath) &&
         Path.GetDirectoryName(Normalize(prefixPath)) == Normalize(root);
 
+    public static bool Owns(Instance instance, string prefixPath, IEnumerable<Instance> all) =>
+        IsManaged(prefixPath) && !all.Any(i => i != instance && SamePath(i.PrefixPath, prefixPath));
+
     public static string Expand(string path)
     {
         path = path.Trim();

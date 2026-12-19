@@ -17,7 +17,8 @@ public enum CreateStep
     Done
 }
 
-public record NewInstanceRequest(string Name, KspZip Zip, string Folder, List<string> Compatible, bool IsPrimary);
+public record NewInstanceRequest(string Name, KspZip Zip, string Folder, List<string> Compatible, bool IsPrimary,
+    Runner Runner = Runner.Wine, string ProtonVersion = ProtonBuilds.GeLatest);
 
 public enum ImportMode
 {
@@ -25,7 +26,8 @@ public enum ImportMode
     InPlace
 }
 
-public record ImportRequest(string Name, KspFolderScan Scan, ImportMode Mode, string Folder, bool IsPrimary);
+public record ImportRequest(string Name, KspFolderScan Scan, ImportMode Mode, string Folder, bool IsPrimary,
+    Runner Runner = Runner.Wine, string ProtonVersion = ProtonBuilds.GeLatest);
 
 public record CreateProgress(CreateStep Step, string? Detail = null, ExtractionProgress? Unpack = null);
 
@@ -62,7 +64,9 @@ public class InstanceCreator(ZipService zips, Action<AppSettings, Instance> save
             progress?.Report(new CreateProgress(CreateStep.Prefix));
             var instance = new Instance(request.Name.Trim(), folder, request.Zip.Version)
             {
-                CompatibleKspVersions = [.. request.Compatible]
+                CompatibleKspVersions = [.. request.Compatible],
+                Runner = request.Runner,
+                ProtonVersion = request.ProtonVersion
             };
             return Finish(settings, instance, request.IsPrimary, progress);
         }
@@ -122,7 +126,9 @@ public class InstanceCreator(ZipService zips, Action<AppSettings, Instance> save
                 {
                     CompatibleKspVersions = scan.CkanCompatible ?? KspVersions.DefaultCompatibleVersions(scan.Version),
                     Mods = [.. scan.Mods.Select(m => m.Version)],
-                    ModRecords = scan.Mods.ToDictionary(m => m.Version.Identifier, m => m.Record)
+                    ModRecords = scan.Mods.ToDictionary(m => m.Version.Identifier, m => m.Record),
+                    Runner = request.Runner,
+                    ProtonVersion = request.ProtonVersion
                 };
             }
 
