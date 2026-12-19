@@ -81,7 +81,7 @@ On first start, the launcher clones CKAN-meta before the main window opens. This
 
 To uninstall, delete the `KMR-launcher` folder, `~/.local/share/kmrLauncher` (mod list and download cache) and `~/.config/kmrLauncher` (settings and the Wine prefixes). Your instances are in `~/.local/share/KMR/instances/` (or the folder you picked) and stay until you delete them.
 
-If a heavily modded instance (such as RP-1) crashes while loading under Wine, switch it to Proton in its Settings tab on the Instances page. Proton brings DXVK, so KSP renders through Vulkan instead of Wine's Direct3D 11 layer. Switching the runner deletes the instance's prefix and makes a new one on the next launch. Your saves and mods stay, only KSP's own settings such as the resolution start over. To stay on Wine instead, add `-force-glcore` to the launch arguments. It makes KSP use OpenGL directly.
+If a heavily modded instance (such as RP-1) crashes while loading under Wine, switch it to Proton in its Settings tab on the Instances page. Proton brings DXVK, so KSP renders through Vulkan instead of Wine's Direct3D 11 layer. Switching the runner deletes the instance's prefix and makes a new one on the next launch. Your saves and mods stay, only KSP's own settings such as the resolution start over.
 
 ## Reporting problems
 

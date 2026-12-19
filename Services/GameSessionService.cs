@@ -20,8 +20,9 @@ public class GameSessionService(InstanceService instances)
     private SynchronizationContext? _context;
 
     public event Action? Changed;
+    public event Action<Instance, string>? LaunchFailed;
 
-    public async Task LaunchAsync(Instance instance)
+    public async Task LaunchAsync(Instance instance, bool reportErrors = false)
     {
         if (IsRunning) return;
 
@@ -34,6 +35,10 @@ public class GameSessionService(InstanceService instances)
         try
         {
             await RunAsync(instance, Step);
+        }
+        catch (Exception e) when (reportErrors)
+        {
+            LaunchFailed?.Invoke(instance, e.Message);
         }
         finally
         {

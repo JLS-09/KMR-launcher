@@ -413,7 +413,7 @@ public partial class InstallDialogViewModel : ViewModelBase, IDisposable
     {
         if (Instance is not { } instance) return;
 
-        _ = _session.LaunchAsync(instance);
+        _ = _session.LaunchAsync(instance, reportErrors: true);
         Close();
     }
 

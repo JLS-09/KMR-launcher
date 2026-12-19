@@ -164,8 +164,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MaxWidth="420" />
                                 </Grid.ColumnDefinitions>
-                                <TextBox Classes="field mono" Text="{Binding LaunchArguments}"
-                                         PlaceholderText="-force-glcore" />
+                                <TextBox Classes="field mono" Text="{Binding LaunchArguments}" />
                             </Grid>
                         </Grid>
                     </Border>

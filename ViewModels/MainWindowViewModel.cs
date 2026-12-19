@@ -113,6 +113,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _api = api;
         _session = session;
         session.Changed += OnSessionChanged;
+        session.LaunchFailed += (instance, message) => LaunchError = $"Couldn't launch {instance.Name}: {message}";
         navigation.NavigationRequested += (page, parameter) =>
         {
             ShowPage(page);
@@ -251,6 +252,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IsRunning = _session.IsRunning;
         if (_session.Running is { } running)
         {
+            LaunchError = null;
             RunningInstanceName = running.Name;
             RunningStep = _session.Step;
             _runningSince = _session.StartedAt;
