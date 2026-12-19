@@ -74,17 +74,14 @@
                                                      Foreground="{DynamicResource StatusFits}" />
                                     </StackPanel>
                                     <Grid ColumnDefinitions="*, 6, *">
-                                        <Border Grid.Column="0" Background="Transparent"
-                                                ToolTip.Tip="Logs come in Phase 8. Until then the game's output goes to the console.">
-                                            <Button Classes="secondary small" HorizontalAlignment="Stretch"
-                                                    IsHitTestVisible="False" Focusable="False">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <controls:StrokeIcon Data="{StaticResource IconTerminal}" Size="14"
-                                                                         VerticalAlignment="Center" />
-                                                    <TextBlock Text="Log" VerticalAlignment="Center" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Border>
+                                        <Button Grid.Column="0" Classes="secondary small" HorizontalAlignment="Stretch"
+                                                Command="{Binding OpenRunningLogCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <controls:StrokeIcon Data="{StaticResource IconTerminal}" Size="14"
+                                                                     VerticalAlignment="Center" />
+                                                <TextBlock Text="Log" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                         <Button x:Name="StopButton" Grid.Column="2" Classes="secondary small"
                                                 HorizontalAlignment="Stretch">
                                             <StackPanel Orientation="Horizontal" Spacing="6">

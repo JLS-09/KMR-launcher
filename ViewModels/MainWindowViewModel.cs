@@ -23,6 +23,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly GameSessionService _session;
     private readonly InstanceService _instances;
     private readonly SyncStatusService _sync;
+    private readonly NavigationService _navigation;
     private readonly DispatcherTimer _runningTimer;
     private bool _offlineDismissed;
     private DateTime _runningSince;
@@ -114,6 +115,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _session = session;
         session.Changed += OnSessionChanged;
         session.LaunchFailed += (instance, message) => LaunchError = $"Couldn't launch {instance.Name}: {message}";
+        _navigation = navigation;
         navigation.NavigationRequested += (page, parameter) =>
         {
             ShowPage(page);
@@ -230,6 +232,13 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [RelayCommand]
     private void StopGame() => _session.Stop();
+
+    [RelayCommand]
+    private void OpenRunningLog()
+    {
+        if (_session.Running is { } running)
+            _navigation.NavigateTo(ApplicationPageNames.Instances, new InstanceNavigation(running, InstanceTab.Logs));
+    }
 
     [RelayCommand(CanExecute = nameof(CanLaunchPrimary))]
     private async Task LaunchPrimary()

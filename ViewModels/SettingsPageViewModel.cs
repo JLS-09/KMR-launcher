@@ -17,8 +17,14 @@ using KMRLauncherMvvm.ViewModels.Settings;
 
 namespace KMRLauncherMvvm.ViewModels;
 
-public partial class SettingsPageViewModel : PageViewModel
+public enum SettingsSection
 {
+    Launching
+}
+
+public partial class SettingsPageViewModel : PageViewModel, INavigationTarget
+{
+
     private readonly ZipService _zipService;
     private readonly IModApiService _api;
     private readonly SyncStatusService _syncStatus;
@@ -110,6 +116,7 @@ public partial class SettingsPageViewModel : PageViewModel
         ParallelDownloads = settings.MaxParallelDownloads.ToString(CultureInfo.InvariantCulture);
         FetchOnStartup = settings.FetchOnStartup;
         WineDebugText = DescribeWineDebug(settings.WineDebug);
+        KeepLogsText = DescribeKeepLogs(settings.KeepLogs);
         _defaultIsProton = settings.DefaultRunner == Runner.Proton;
         LoadProtonBuilds();
         ShowAccent(settings.AccentColor);
@@ -217,6 +224,29 @@ public partial class SettingsPageViewModel : PageViewModel
                        $"({InstalledMods.FormatSize(usage.InUseBytes + usage.UnusedBytes)}). Installed mods stay; " +
                        "they're downloaded again when you update or reinstall them.";
     }
+
+    [ObservableProperty] private string _keepLogsText = "";
+
+    public event Action<SettingsSection>? SectionRequested;
+
+    public void OnNavigatedTo(object? parameter)
+    {
+        if (parameter is SettingsSection section) SectionRequested?.Invoke(section);
+    }
+
+    [RelayCommand]
+    private void SetKeepLogs(string value)
+    {
+        var keep = int.Parse(value, CultureInfo.InvariantCulture);
+        var settings = _instances.Settings;
+        KeepLogsText = DescribeKeepLogs(keep);
+        if (settings.KeepLogs == keep) return;
+
+        settings.KeepLogs = keep;
+        _instances.Save();
+    }
+
+    public static string DescribeKeepLogs(int keep) => keep <= 0 ? "All launches" : $"Last {keep} launches";
 
     [RelayCommand]
     private void SetWineDebug(WineDebugLevel level)

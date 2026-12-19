@@ -29,6 +29,8 @@ public class AppSettings
     public string DefaultProton { get; set; } = ProtonBuilds.GeLatest;
     public List<string> ProtonFolders { get; set; } = [];
 
+    public int KeepLogs { get; set; } = LogStore.DefaultKeep;
+
     public string AccentColor { get; set; } = "#DF0105";
 
     public const int DefaultParallelDownloads = 4;

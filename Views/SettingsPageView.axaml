@@ -572,7 +572,7 @@
                                 <StackPanel Classes="rowLabel">
                                     <TextBlock Classes="rowTitle" Text="Wine debug output" />
                                     <TextBlock Classes="rowHint"
-                                               Text="Sets WINEDEBUG. Errors only keeps crash info in the game's console output." />
+                                               Text="Sets WINEDEBUG. Errors only keeps crash info in the launch output." />
                                 </StackPanel>
                                 <StackPanel Classes="rowValue rowControls">
                                     <Button Classes="secondary" MinWidth="240" HorizontalContentAlignment="Stretch">
@@ -592,6 +592,39 @@
                                                 <MenuItem Header="Errors and fixmes"
                                                           Command="{Binding SetWineDebugCommand}"
                                                           CommandParameter="{x:Static models:WineDebugLevel.WineDefault}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Classes="settingsRow">
+                            <Grid Classes="settingsGrid" ColumnDefinitions="220, *" RowDefinitions="Auto, Auto"
+                                  ColumnSpacing="24">
+                                <StackPanel Classes="rowLabel">
+                                    <TextBlock Classes="rowTitle" Text="Keep logs" />
+                                    <TextBlock Classes="rowHint"
+                                               Text="Per instance. The oldest launch's logs are removed when you launch." />
+                                </StackPanel>
+                                <StackPanel Classes="rowValue rowControls">
+                                    <Button Classes="secondary" MinWidth="240" HorizontalContentAlignment="Stretch">
+                                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding KeepLogsText}" VerticalAlignment="Center" />
+                                            <controls:StrokeIcon Grid.Column="1" Data="{StaticResource IconChevronDown}"
+                                                                 Size="16" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Header="Last 5 launches" Command="{Binding SetKeepLogsCommand}"
+                                                          CommandParameter="5" />
+                                                <MenuItem Header="Last 10 launches" Command="{Binding SetKeepLogsCommand}"
+                                                          CommandParameter="10" />
+                                                <MenuItem Header="Last 20 launches" Command="{Binding SetKeepLogsCommand}"
+                                                          CommandParameter="20" />
+                                                <MenuItem Header="Last 50 launches" Command="{Binding SetKeepLogsCommand}"
+                                                          CommandParameter="50" />
+                                                <MenuItem Header="All launches" Command="{Binding SetKeepLogsCommand}"
+                                                          CommandParameter="0" />
                                             </MenuFlyout>
                                         </Button.Flyout>
                                     </Button>

@@ -7,7 +7,7 @@ using KMRLauncherMvvm.Models;
 
 namespace KMRLauncherMvvm.Services;
 
-public class GameSessionService(InstanceService instances)
+public class GameSessionService(InstanceService instances, LogStore logs)
 {
     public Instance? Running { get; private set; }
     public DateTime StartedAt { get; private set; }
@@ -17,6 +17,7 @@ public class GameSessionService(InstanceService instances)
 
     private Process? _process;
     private string? _protonVersion;
+    private bool _stopped;
     private SynchronizationContext? _context;
 
     public event Action? Changed;
@@ -27,6 +28,7 @@ public class GameSessionService(InstanceService instances)
         if (IsRunning) return;
 
         _context = SynchronizationContext.Current;
+        _stopped = false;
         Running = instance;
         StartedAt = DateTime.Now;
         Step = instance.Runner == Runner.Proton ? UmuStatus.StartingUmu : UmuStatus.StartingKsp;
@@ -59,44 +61,92 @@ public class GameSessionService(InstanceService instances)
         var debug = instances.Settings.WineDebug;
         var proton = instance.Runner == Runner.Proton;
 
-        var process = proton
-            ? WineLauncher.LaunchProton(instance.PrefixPath, exe, instance.ProtonVersion, args, debug)
-            : WineLauncher.Launch(instance.PrefixPath, exe, args, debug);
-        _process = process;
-        _protonVersion = proton ? instance.ProtonVersion : null;
-
+        var session = logs.Start(instance, DateTime.Now, instances.Settings.KeepLogs);
+        var output = LogStore.OpenLaunchLog(session);
         var progress = new LaunchProgress(firstStep, DateTime.Now);
+        int? exitCode = null;
+        string? error = null;
+        var closed = false;
 
-        process.OutputDataReceived += (_, e) =>
+        void Write(string line)
         {
-            if (e.Data != null) Console.WriteLine(e.Data);
-        };
-        process.ErrorDataReceived += (_, e) =>
+            lock (output)
+            {
+                if (!closed) output.WriteLine(line);
+            }
+        }
+
+        try
         {
-            if (e.Data == null) return;
-            Console.Error.WriteLine(e.Data);
-            bool changed;
-            lock (progress) changed = progress.OnLine(e.Data, DateTime.Now);
-            if (changed) Show(process, progress);
-        };
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
+            var process = proton
+                ? WineLauncher.LaunchProton(instance.PrefixPath, exe, instance.ProtonVersion, args, debug)
+                : WineLauncher.Launch(instance.PrefixPath, exe, args, debug);
+            _process = process;
+            _protonVersion = proton ? instance.ProtonVersion : null;
 
-        using var watching = new CancellationTokenSource();
-        _ = WatchForKspAsync(process, progress, watching.Token);
+            process.OutputDataReceived += (_, e) =>
+            {
+                if (e.Data == null) return;
+                Console.WriteLine(e.Data);
+                Write(e.Data);
+            };
+            process.ErrorDataReceived += (_, e) =>
+            {
+                if (e.Data == null) return;
+                Console.Error.WriteLine(e.Data);
+                Write(e.Data);
+                bool changed;
+                lock (progress) changed = progress.OnLine(e.Data, DateTime.Now);
+                if (changed) Show(process, progress);
+            };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
 
-        await process.WaitForExitAsync();
-        await watching.CancelAsync();
+            using var watching = new CancellationTokenSource();
+            _ = WatchForKspAsync(process, progress, watching.Token, instance, session);
 
-        DateTime? kspStarted;
-        string? error;
-        lock (progress) (kspStarted, error) = (progress.KspStartedAt, progress.Error);
+            await process.WaitForExitAsync();
+            await watching.CancelAsync();
+            exitCode = process.ExitCode;
 
-        if (kspStarted is { } started) instances.RecordPlay(instance, started, process.ExitTime);
-        else if (error is not null) throw new InvalidOperationException(error);
+            DateTime? kspStarted;
+            lock (progress) (kspStarted, error) = (progress.KspStartedAt, progress.Error);
+
+            if (kspStarted is { } started) instances.RecordPlay(instance, started, process.ExitTime);
+            else if (error is not null) throw new InvalidOperationException(error);
+        }
+        catch (Exception e)
+        {
+            if (error is null)
+            {
+                error = e.Message;
+                Write($"KMR: {e.Message}");
+            }
+
+            throw;
+        }
+        finally
+        {
+            lock (output)
+            {
+                closed = true;
+                output.Dispose();
+            }
+
+            DateTime? kspStarted;
+            lock (progress) kspStarted = progress.KspStartedAt;
+            try
+            {
+                logs.Finish(instance, session, new SessionEnd(DateTime.Now, kspStarted, exitCode, _stopped, error));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
     }
 
-    private async Task WatchForKspAsync(Process process, LaunchProgress progress, CancellationToken cancel)
+    private async Task WatchForKspAsync(Process process, LaunchProgress progress, CancellationToken cancel,
+        Instance instance, LogSession session)
     {
         try
         {
@@ -109,6 +159,9 @@ public class GameSessionService(InstanceService instances)
                 if (!changed) continue;
 
                 Show(process, progress);
+                DateTime? started;
+                lock (progress) started = progress.KspStartedAt;
+                if (started is { } at) logs.KspStarted(instance, session, at);
                 return;
             }
         }
@@ -137,8 +190,10 @@ public class GameSessionService(InstanceService instances)
 
     public void Stop()
     {
-        if (_process is { } process && Running is { } instance)
-            WineLauncher.Stop(process, instance.PrefixPath,
-                _protonVersion is null ? null : ProtonBuilds.WineServer(_protonVersion) ?? "");
+        if (_process is not { } process || Running is not { } instance) return;
+
+        _stopped = true;
+        WineLauncher.Stop(process, instance.PrefixPath,
+            _protonVersion is null ? null : ProtonBuilds.WineServer(_protonVersion) ?? "");
     }
 }

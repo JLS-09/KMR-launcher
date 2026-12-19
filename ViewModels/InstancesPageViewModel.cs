@@ -60,6 +60,7 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
     [ObservableProperty] private Instance? _selected;
     [ObservableProperty] private InstanceSummary? _summary;
     public InstalledModsViewModel Mods { get; }
+    public InstanceLogsViewModel Logs { get; }
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(DeleteText))]
     private string _installSize = "–";
@@ -79,7 +80,7 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
 
 
     public InstancesPageViewModel(NewInstanceFlow newInstanceFlow, ModListService modListService, GameSessionService session,
-        NavigationService navigation, InstallFlow installFlow, InstanceService instances)
+        NavigationService navigation, InstallFlow installFlow, InstanceService instances, LogStore logs)
     {
         PageName = ApplicationPageNames.Instances;
         _newInstanceFlow = newInstanceFlow;
@@ -88,6 +89,11 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         _navigation = navigation;
         _instanceService = instances;
         Mods = new InstalledModsViewModel(modListService, installFlow);
+        Logs = new InstanceLogsViewModel(logs, instances, modListService, navigation);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(Tab) or nameof(IsActive)) Logs.IsActive = IsActive && Tab == InstanceTab.Logs;
+        };
         Mods.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(InstalledModsViewModel.HasSelection)) OnPropertyChanged(nameof(ShowSelectionBar));
@@ -158,6 +164,7 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         if (item is not null) SelectedItem = item;
         Tab = target.Tab;
         if (target.Filter is { } filter) Mods.Filter = filter;
+        if (target.Tab == InstanceTab.Logs) Logs.SelectNewest();
     }
 
     partial void OnSelectedItemChanged(InstanceListItemViewModel? value)
@@ -186,6 +193,7 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
     {
         Summary = new InstanceSummary(value);
         _ = Mods.Show(value);
+        Logs.Show(value);
 
         if (!_settingsByPath.TryGetValue(value.RootPath, out var settings) || !settings.HasChanges)
         {

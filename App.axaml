@@ -58,6 +58,9 @@
             <SolidColorBrush x:Key="ErrorBox">#1A0F10</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorBoxLine">#4A2224</SolidColorBrush>
             <SolidColorBrush x:Key="ErrorBoxText">#FFD9D9</SolidColorBrush>
+            <SolidColorBrush x:Key="LogBackground">#0B0B0C</SolidColorBrush>
+            <SolidColorBrush x:Key="LogLineNumber">#55555C</SolidColorBrush>
+            <SolidColorBrush x:Key="LogCrashRow">#2A1416</SolidColorBrush>
             <SolidColorBrush x:Key="OkBox">#122016</SolidColorBrush>
 
             <!-- Accent: these defaults are for the designer; ThemeService.ApplyAccent replaces them at startup -->
