@@ -44,6 +44,7 @@ public class App : Application
         collection.AddSingleton<SyncStatusService>();
         collection.AddSingleton<HomeDataService>();
         collection.AddSingleton<StatusBarViewModel>();
+        collection.AddSingleton<LogStore>();
         collection.AddSingleton<GameSessionService>();
         collection.AddSingleton<NavigationService>();
         collection.AddSingleton<DialogService>();

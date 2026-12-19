@@ -366,17 +366,13 @@
                 <instancesViews:InstanceSettingsTabView />
             </ScrollViewer>
 
-            <!-- Logs and Backups: not mocked yet -->
-            <StackPanel Grid.Row="3" Margin="28 18 28 0" MaxWidth="720" HorizontalAlignment="Left"
-                        IsVisible="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstanceTab.Logs}}">
-                <Border Classes="placeholder">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="label" Text="NOT BUILT YET · PHASE 8" />
-                        <TextBlock
-                            Text="Wine's output goes to the console for now. Writing it to a log file in the instance folder comes with the Proton work." />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+            <!-- Logs tab -->
+            <Panel Grid.Row="3"
+                   IsVisible="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstanceTab.Logs}}">
+                <instancesViews:InstanceLogsTabView DataContext="{Binding Logs}" />
+            </Panel>
+
+            <!-- Backups: not mocked yet -->
             <StackPanel Grid.Row="3" Margin="28 18 28 0" MaxWidth="720" HorizontalAlignment="Left"
                         IsVisible="{Binding Tab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:InstanceTab.Backups}}">
                 <Border Classes="placeholder">

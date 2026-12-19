@@ -30,7 +30,7 @@ Keep separate KSP installs side by side, each with its own mods, Wine prefix and
 > [!WARNING]
 > **Version 0.2: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
 > - **Linux only.** KSP runs through Wine or Proton. Windows and macOS aren't supported yet.
-> - **Not there yet:** backups and log files. See the [roadmap](#roadmap).
+> - **Not there yet:** backups. See the [roadmap](#roadmap).
 > - **Not affiliated with CKAN.** If a mod installed by KMR misbehaves, please [report it here](#reporting-problems), not to the mod's author or to CKAN.
 
 ### Try it with your current CKAN install
@@ -48,6 +48,7 @@ Already using CKAN? Choose **New instance → From a KSP folder → Copy into KM
 - **Safe installs:** parallel downloads with mirrors, hash checks and a shared cache, CKAN install directives, and a full rollback if something fails or you cancel.
 - **Installed mods:** see why each mod is there, update one or all, replace mods that were renamed (`replaced_by`), and remove mods together with dependencies nothing needs anymore.
 - **Launching:** start and stop KSP through Wine or through Proton (via `umu-run`, with GE-Proton, UMU-Proton or any Proton build you already have: KMR finds the ones in Steam (all libraries), Heroic, umu and `compatibilitytools.d`, and you can add your own folders in Settings), with playtime per instance. While umu-run downloads Proton or the Steam Runtime, the sidebar shows what it's doing until KSP starts.
+- **Logs:** every launch keeps its own logs: the Wine or umu-run output, and copies of KSP.log and Player.log taken when KSP exits. The Logs tab on the Instances page shows them live while KSP runs, marks crashes and launches that didn't start, groups errors by mod, and filters by text and level. Settings decides how many launches are kept (the last 20 by default).
 
 ## Roadmap
 
@@ -55,7 +56,7 @@ The plan for the next versions. The order can still change.
 
 | Version | Focus | What's coming |
 |---|---|---|
-| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
+| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• ✅ **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
 | **0.4** | Sharing and backups | • **Export and import** instances as a `.ckan` modpack, compatible with CKAN<br>• **Backup and restore** an instance's mods and saves<br>• **KSP zips from an instance:** a modded instance as a starting point for new ones |
 | **0.5** | More mod sources | • **Extra metadata repositories** next to CKAN-meta<br>• **Compact layout** and quick search across mods, instances and actions |
 | Later | Other platforms | • **Windows and macOS** support |
@@ -106,7 +107,7 @@ If the app still shows an old screen after pulling changes, run `dotnet clean` a
 
 **Running the tests**
 
-The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, instance management, the startup and Home data (update checks, the CKAN-meta changes since the last sync, popular mods), offline mode and the Proton settings:
+The xUnit tests in `KMRLauncherMvvm.Tests` cover the dependency resolver, the install flow and pipeline, instance management, the startup and Home data (update checks, the CKAN-meta changes since the last sync, popular mods), offline mode, the Proton settings and the launch logs:
 
 ```bash
 dotnet test
@@ -122,6 +123,7 @@ dotnet test
 | `~/.config/kmrLauncher/settings.json` | App settings, KSP zips, the list of instance folders, which one is primary, and the folder new instances go in |
 | `<instance>/.kmr/instance.json` | The instance's name, KSP version, compatible KSP versions, launch arguments, runner and Proton version, prefix path, playtime and last played |
 | `<instance>/.kmr/mods.json` | The instance's installed mods and the files each one owns |
+| `<instance>/.kmr/logs/<date-time>/` | One folder per launch: `session.json` (start, end, status), `launch.log` (Wine or umu-run output) and copies of `KSP.log` and `Player.log` |
 | `~/.local/share/kmrLauncher/mods.json` | Cached, parsed mod list |
 | `~/.local/share/kmrLauncher/cache/ckan-meta/` | Local clone of CKAN-meta |
 | `~/.local/share/kmrLauncher/cache/downloads/` | Verified mod downloads, shared by all instances |

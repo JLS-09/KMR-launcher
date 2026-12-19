@@ -15,7 +15,7 @@ public class GameSessionTests : TempFolderTest
             Runner = Runner.Proton,
             ProtonVersion = Path.Combine(Temp, "gone", "GE-Proton8-1")
         };
-        return (new GameSessionService(service), instance);
+        return (new GameSessionService(service, new LogStore()), instance);
     }
 
     [Fact]

@@ -78,10 +78,15 @@ public static class InstanceTexts
     {
         if (instance.PlayTime <= 0 || instance.LastPlayed == default) return "Not played yet";
 
-        var day = instance.LastPlayed.Date == DateTime.Today ? "Today"
-            : instance.LastPlayed.Date == DateTime.Today.AddDays(-1) ? "Yesterday"
-            : instance.LastPlayed.ToString("d MMM", CultureInfo.InvariantCulture);
-        return $"{day}, {instance.LastPlayed:HH:mm}";
+        return DayAndTime(instance.LastPlayed);
+    }
+
+    public static string DayAndTime(DateTime time)
+    {
+        var day = time.Date == DateTime.Today ? "Today"
+            : time.Date == DateTime.Today.AddDays(-1) ? "Yesterday"
+            : time.ToString("d MMM", CultureInfo.InvariantCulture);
+        return $"{day}, {time:HH:mm}";
     }
 
     public static string PlayTime(Instance instance)
