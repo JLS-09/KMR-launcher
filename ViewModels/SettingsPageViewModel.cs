@@ -17,12 +17,7 @@ using KMRLauncherMvvm.ViewModels.Settings;
 
 namespace KMRLauncherMvvm.ViewModels;
 
-public enum SettingsSection
-{
-    Launching
-}
-
-public partial class SettingsPageViewModel : PageViewModel, INavigationTarget
+public partial class SettingsPageViewModel : PageViewModel
 {
 
     private readonly ZipService _zipService;
@@ -226,13 +221,6 @@ public partial class SettingsPageViewModel : PageViewModel, INavigationTarget
     }
 
     [ObservableProperty] private string _keepLogsText = "";
-
-    public event Action<SettingsSection>? SectionRequested;
-
-    public void OnNavigatedTo(object? parameter)
-    {
-        if (parameter is SettingsSection section) SectionRequested?.Invoke(section);
-    }
 
     [RelayCommand]
     private void SetKeepLogs(string value)

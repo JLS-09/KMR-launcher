@@ -89,7 +89,7 @@ public partial class InstancesPageViewModel : PageViewModel, ISearchablePage, IN
         _navigation = navigation;
         _instanceService = instances;
         Mods = new InstalledModsViewModel(modListService, installFlow);
-        Logs = new InstanceLogsViewModel(logs, instances, modListService, navigation);
+        Logs = new InstanceLogsViewModel(logs, modListService);
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(Tab) or nameof(IsActive)) Logs.IsActive = IsActive && Tab == InstanceTab.Logs;

@@ -61,8 +61,19 @@ public class GameSessionService(InstanceService instances, LogStore logs)
         var debug = instances.Settings.WineDebug;
         var proton = instance.Runner == Runner.Proton;
 
-        var session = logs.Start(instance, DateTime.Now, instances.Settings.KeepLogs);
-        var output = LogStore.OpenLaunchLog(session);
+        LogSession? session = null;
+        StreamWriter? output = null;
+        try
+        {
+            session = logs.Start(instance, DateTime.Now, instances.Settings.KeepLogs);
+            output = LogStore.OpenLaunchLog(session);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Couldn't write the launch's logs: {e.Message}");
+        }
+
+        var outputLock = new object();
         var progress = new LaunchProgress(firstStep, DateTime.Now);
         int? exitCode = null;
         string? error = null;
@@ -70,9 +81,9 @@ public class GameSessionService(InstanceService instances, LogStore logs)
 
         void Write(string line)
         {
-            lock (output)
+            lock (outputLock)
             {
-                if (!closed) output.WriteLine(line);
+                if (!closed) output?.WriteLine(line);
             }
         }
 
@@ -127,17 +138,18 @@ public class GameSessionService(InstanceService instances, LogStore logs)
         }
         finally
         {
-            lock (output)
+            lock (outputLock)
             {
                 closed = true;
-                output.Dispose();
+                output?.Dispose();
             }
 
             DateTime? kspStarted;
             lock (progress) kspStarted = progress.KspStartedAt;
             try
             {
-                logs.Finish(instance, session, new SessionEnd(DateTime.Now, kspStarted, exitCode, _stopped, error));
+                if (session is not null)
+                    logs.Finish(instance, session, new SessionEnd(DateTime.Now, kspStarted, exitCode, _stopped, error));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -146,7 +158,7 @@ public class GameSessionService(InstanceService instances, LogStore logs)
     }
 
     private async Task WatchForKspAsync(Process process, LaunchProgress progress, CancellationToken cancel,
-        Instance instance, LogSession session)
+        Instance instance, LogSession? session)
     {
         try
         {
@@ -161,7 +173,7 @@ public class GameSessionService(InstanceService instances, LogStore logs)
                 Show(process, progress);
                 DateTime? started;
                 lock (progress) started = progress.KspStartedAt;
-                if (started is { } at) logs.KspStarted(instance, session, at);
+                if (started is { } at && session is not null) logs.KspStarted(instance, session, at);
                 return;
             }
         }

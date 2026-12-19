@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using KMRLauncherMvvm.Data;
 using KMRLauncherMvvm.Models;
 using KMRLauncherMvvm.Services;
 
@@ -79,9 +78,7 @@ public static class LogTexts
 public partial class InstanceLogsViewModel : ObservableObject
 {
     private readonly LogStore _logs;
-    private readonly InstanceService _instances;
     private readonly ModListService _modList;
-    private readonly NavigationService _navigation;
     private readonly DispatcherTimer _timer;
 
     private Instance? _instance;
@@ -108,7 +105,6 @@ public partial class InstanceLogsViewModel : ObservableObject
     [ObservableProperty] private string _errorsCountText = "";
     [ObservableProperty] private IReadOnlyList<ModErrorChip> _errorsByMod = [];
     [ObservableProperty] private string? _emptyText;
-    [ObservableProperty] private string _wineDebugText = "";
     [ObservableProperty] private string? _actionError;
 
     public ObservableCollection<object> Items { get; private set; } = [];
@@ -147,25 +143,17 @@ public partial class InstanceLogsViewModel : ObservableObject
         }
     }
 
-    public InstanceLogsViewModel(LogStore logs, InstanceService instances, ModListService modList,
-        NavigationService navigation)
+    public InstanceLogsViewModel(LogStore logs, ModListService modList)
     {
         _logs = logs;
-        _instances = instances;
         _modList = modList;
-        _navigation = navigation;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => Tick();
         logs.Changed += instance => Dispatcher.UIThread.Post(() =>
         {
             if (IsActive && instance.RootPath == _instance?.RootPath) Refresh();
         });
-        instances.Changed += () => Dispatcher.UIThread.Post(ShowWineDebug);
-        ShowWineDebug();
     }
-
-    private void ShowWineDebug() =>
-        WineDebugText = SettingsPageViewModel.DescribeWineDebug(_instances.Settings.WineDebug);
 
     public void Show(Instance instance)
     {
@@ -261,7 +249,8 @@ public partial class InstanceLogsViewModel : ObservableObject
         var live = row.IsRunning;
         var file = File;
         var path = LogStore.Source(instance, row.Session, file, live);
-        _mods = ModIndex.For(instance, NameOf);
+        var names = _modList.Mods?.ToDictionary(m => m.Id, m => m.Name) ?? [];
+        _mods = ModIndex.For(instance, names.GetValueOrDefault);
 
         var document = path is null
             ? null
@@ -287,9 +276,6 @@ public partial class InstanceLogsViewModel : ObservableObject
             if (document?.Lines.FirstOrDefault(l => l.Number == jump) is { } target) ScrollRequested?.Invoke(target);
         }
     }
-
-    private string? NameOf(string identifier) =>
-        _modList.Mods?.FirstOrDefault(m => m.Id == identifier)?.Name;
 
     private void UpdatePath()
     {
@@ -458,7 +444,4 @@ public partial class InstanceLogsViewModel : ObservableObject
             ActionError = $"Couldn't open the folder: {e.Message}";
         }
     }
-
-    [RelayCommand]
-    private void ChangeWineDebug() => _navigation.NavigateTo(ApplicationPageNames.Settings, SettingsSection.Launching);
 }

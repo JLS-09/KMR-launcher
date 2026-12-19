@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using KMRLauncherMvvm.ViewModels;
 
 namespace KMRLauncherMvvm.Views;
@@ -22,22 +21,6 @@ public partial class SettingsPageView : UserControl
         InitializeComponent();
         _sections = [(KspNav, KspSection), (ReposNav, ReposSection), (DownloadsNav, DownloadsSection), (LaunchingNav, LaunchingSection),
             (AppearanceNav, AppearanceSection), (AboutNav, AboutSection)];
-    }
-
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        base.OnDataContextChanged(e);
-        if (DataContext is SettingsPageViewModel vm) vm.SectionRequested += ShowSection;
-    }
-
-    private void ShowSection(SettingsSection section)
-    {
-        var nav = section switch
-        {
-            SettingsSection.Launching => LaunchingNav,
-            _ => KspNav
-        };
-        Dispatcher.UIThread.Post(() => SectionNav_OnClick(nav, new RoutedEventArgs()), DispatcherPriority.Loaded);
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

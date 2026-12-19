@@ -289,3 +289,27 @@ public class GameSessionLogTests : TempFolderTest
         Assert.StartsWith("KMR: ", File.ReadAllText(Path.Combine(listed.Folder, "launch.log")));
     }
 }
+
+public class GameSessionWithoutLogsTests : TempFolderTest
+{
+    [Fact]
+    public async Task ALaunchStillRunsWhenItsLogsCantBeWritten()
+    {
+        var service = new InstanceService(Path.Combine(Temp, "config", "settings.json"));
+        var root = Path.Combine(Temp, "rp1");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, ".kmr"), "a file where the data folder should be");
+        var instance = new Instance("RP-1", root, "1.12.5")
+        {
+            PrefixPath = Path.Combine(Temp, "prefix"),
+            Runner = Runner.Proton,
+            ProtonVersion = Path.Combine(Temp, "gone", "GE-Proton8-1")
+        };
+        var session = new GameSessionService(service, new LogStore());
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => session.LaunchAsync(instance));
+
+        Assert.Contains("Proton", thrown.Message);
+        Assert.False(session.IsRunning);
+    }
+}
