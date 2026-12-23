@@ -12,6 +12,7 @@ public sealed class HomeContinue
     public Instance Instance { get; }
     public string Name { get; }
     public string KspText { get; }
+    public string RunnerText { get; }
     public bool IsPrimary { get; }
     public string LastPlayed { get; }
     public string LastPlayedDetail { get; }
@@ -30,6 +31,7 @@ public sealed class HomeContinue
         Instance = instance;
         Name = instance.Name;
         KspText = $"KSP {instance.Version}";
+        RunnerText = InstanceTexts.Runner(instance);
         IsPrimary = instance.IsPrimary;
         LastPlayed = InstanceTexts.LastPlayed(instance);
         LastPlayedDetail = InstanceTexts.LastPlayedDetail(instance);

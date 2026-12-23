@@ -143,9 +143,8 @@
                                 <Border Classes="chip plain">
                                     <TextBlock Classes="mono" Text="{Binding Continue.KspText, FallbackValue=''}" />
                                 </Border>
-                                <!-- Wine is the only runner until the Proton work (Phase 8) -->
                                 <Border Classes="chip plain">
-                                    <TextBlock Text="Wine" />
+                                    <TextBlock Text="{Binding Continue.RunnerText, FallbackValue=''}" />
                                 </Border>
                                 <Border Classes="chip accent" IsVisible="{Binding Continue.IsPrimary, FallbackValue=False}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">

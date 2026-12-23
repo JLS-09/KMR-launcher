@@ -10,6 +10,17 @@ public class HomeTests
     private static Instance Played(string name, DateTime lastPlayed, bool primary = false) =>
         new(name, "/tmp/" + name, "1.12.5") { PlayTime = 600, LastPlayed = lastPlayed, IsPrimary = primary };
 
+    [Theory]
+    [InlineData(Runner.Wine, "Wine")]
+    [InlineData(Runner.Proton, "Proton · GE-Proton")]
+    public void Continue_shows_the_instances_runner(Runner runner, string expected)
+    {
+        var instance = Instance("1.12.5");
+        instance.Runner = runner;
+
+        Assert.Equal(expected, new HomeContinue(instance, null).RunnerText);
+    }
+
     [Fact]
     public void Continue_is_the_last_played_instance_or_else_the_primary()
     {

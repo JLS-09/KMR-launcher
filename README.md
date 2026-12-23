@@ -28,7 +28,7 @@ Keep separate KSP installs side by side, each with its own mods, Wine prefix and
 ![Discover: finding mods for an instance](docs/screenshots/discover.png)
 
 > [!WARNING]
-> **Version 0.2: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
+> **Version 0.3: early release.** KMR Launcher is made by one person (JLS-09) on Linux.
 > - **Linux only.** KSP runs through Wine or Proton. Windows and macOS aren't supported yet.
 > - **Not there yet:** backups. See the [roadmap](#roadmap).
 > - **Not affiliated with CKAN.** If a mod installed by KMR misbehaves, please [report it here](#reporting-problems), not to the mod's author or to CKAN.
@@ -56,7 +56,6 @@ The plan for the next versions. The order can still change.
 
 | Version | Focus | What's coming |
 |---|---|---|
-| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• ✅ **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• ✅ **Sorting:** the mod list by name, downloads, last updated or author |
 | **0.4** | Sharing and backups | • **Export and import** instances as a `.ckan` modpack, compatible with CKAN<br>• **Backup and restore** an instance's mods and saves<br>• **KSP zips from an instance:** a modded instance as a starting point for new ones |
 | **0.5** | More mod sources | • **Extra metadata repositories** next to CKAN-meta<br>• **Compact layout** and quick search across mods, instances and actions |
 | Later | Other platforms | • **Windows and macOS** support |
