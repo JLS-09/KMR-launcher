@@ -50,6 +50,15 @@ public partial class ModListItemViewModel : ObservableObject
         IsSelected = true;
     }
 
+    public void CopySelection(ModListItemViewModel old)
+    {
+        var picked = old._versionPicked
+            ? Mod.Versions.FirstOrDefault(v => v.Version == old.SelectedVersion.Version)
+            : null;
+        if (picked is not null) SelectVersion(picked);
+        else IsSelected = true;
+    }
+
     partial void OnIsSelectedChanged(bool value)
     {
         if (value && !_versionPicked) SelectedVersion = Fit.NewestFit ?? Mod.Versions[0];

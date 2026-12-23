@@ -233,6 +233,31 @@ public class DiscoverTests
     }
 
     [Fact]
+    public void A_ticked_mod_moves_to_the_newest_version_after_a_fetch_unless_a_version_was_picked()
+    {
+        var before = Mod(Version("A", "2.0"), Version("A", "1.0"));
+        var after = Mod(Version("A", "3.0"), Version("A", "2.0"), Version("A", "1.0"));
+        var withoutPicked = Mod(Version("A", "3.0"), Version("A", "2.0"));
+
+        var ticked = new ModListItemViewModel(before) { IsSelected = true };
+        var picked = new ModListItemViewModel(before);
+        picked.SelectVersion(before.Versions[1]);
+
+        Assert.Equal("3.0", Reloaded(after, ticked));
+        Assert.Equal("1.0", Reloaded(after, picked));
+        Assert.Equal("3.0", Reloaded(withoutPicked, picked));
+
+        static string Reloaded(Mod mod, ModListItemViewModel old)
+        {
+            var row = new ModListItemViewModel(mod) { Fit = FitFor(mod).fit };
+            row.CopySelection(old);
+            Assert.True(row.IsSelected);
+            Assert.Same(mod, row.Mod);
+            return row.SelectedVersion.Version;
+        }
+    }
+
+    [Fact]
     public void Version_list_selects_and_deselects_like_ckan()
     {
         var mod = Mod(Version("A", "2.0"), Version("A", "1.0"));

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KMRLauncherMvvm.Data;
@@ -20,7 +21,6 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
 
     private readonly IModApiService _api;
     private readonly InstallFlow _installFlow;
-    private readonly ModListService _modListService;
     private readonly InstanceService _instances;
 
     private List<ModListItemViewModel> _allRows = [];
@@ -82,12 +82,12 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
             new FilterOptionViewModel(DiscoverFilter.MetapackageKind, 0, ApplyFilters)
         ];
         _api = api;
-        _modListService = modListService;
         _installFlow = installFlow;
         _instances = instances;
 
         LoadInstances();
         instances.Changed += LoadInstances;
+        modListService.ModsChanged += () => Dispatcher.UIThread.Post(() => _ = ShowMods(modListService.Mods ?? []));
 
         if (modListService.Mods is null) _ = FetchMods();
         else _ = ShowMods(modListService.Mods);
@@ -109,7 +109,6 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
             var progress = new Progress<ModFetchProgress>(p => LoadProgress = p);
             var cacheOnly = !isRefresh && !_instances.Settings.FetchOnStartup;
             await Task.Run(() => _api.GetAllModsAsync(progress, isRefresh, cacheOnly));
-            await LoadRows(_modListService.Mods ?? []);
         }
         finally
         {
@@ -161,18 +160,15 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
     {
         var job = ++_rowsJob;
         var fitsJob = _fitsJob;
-        var selected = SelectedMods.ToDictionary(r => r.Mod.Id);
         var (criteria, fitFor) = FitCheck();
 
-        var built = await Task.Run(() => BuildRows(mods, selected, fitFor));
+        var built = await Task.Run(() => BuildRows(mods, fitFor));
         if (job != _rowsJob) return;
 
-        foreach (var row in built.Rows)
-            if (!selected.TryGetValue(row.Mod.Id, out var kept) || kept != row)
-                row.SelectionChanged += OnRowSelectionChanged;
+        foreach (var row in built.Rows) row.SelectionChanged += OnRowSelectionChanged;
 
+        var focusedId = FocusedRow?.Mod.Id;
         _allRows = built.Rows;
-        SelectPending();
         _neededBy = built.NeededBy;
         foreach (var row in _allRows)
             row.DownloadCount = built.Downloads.TryGetValue(row.Mod.Id, out var count) ? count : null;
@@ -181,17 +177,19 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
         UpdateVisibleTags();
 
         ApplyFits(built.Fits, criteria);
+        RestoreSelection(focusedId);
+        SelectPending();
         if (fitsJob != _fitsJob) _ = RefreshFits();
     }
 
     private static (List<ModListItemViewModel> Rows, ModFit[] Fits, Dictionary<string, int> NeededBy,
         List<(string Name, int Count)> Tags, Dictionary<string, long> Downloads) BuildRows(IEnumerable<Mod> mods,
-            Dictionary<string, ModListItemViewModel> selected, Func<Mod, ModFit> fitFor)
+            Func<Mod, ModFit> fitFor)
     {
         var modList = mods.Where(m => m.Versions.Count > 0).ToList();
         List<ModListItemViewModel> rows =
         [
-            .. modList.Select(m => selected.GetValueOrDefault(m.Id) ?? new ModListItemViewModel(m))
+            .. modList.Select(m => new ModListItemViewModel(m))
         ];
         List<(string, int)> tags =
         [
@@ -204,6 +202,16 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
         ];
         return (rows, [.. rows.Select(r => fitFor(r.Mod))], DiscoverFilter.CountNeededBy(modList), tags,
             GitHelper.ReadDownloadCounts(GitHelper.DefaultCkanMetaFolder));
+    }
+
+    private void RestoreSelection(string? focusedId)
+    {
+        var selected = SelectedMods.ToList();
+        SelectedMods.Clear();
+        foreach (var old in selected)
+            _allRows.FirstOrDefault(r => r.Mod.Id == old.Mod.Id)?.CopySelection(old);
+
+        FocusedRow = _allRows.FirstOrDefault(r => r.Mod.Id == focusedId);
     }
 
     private void SelectPending()
