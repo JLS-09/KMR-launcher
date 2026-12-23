@@ -128,7 +128,8 @@ dotnet test
 | `~/.local/share/kmrLauncher/mods.json` | Cached, parsed mod list |
 | `~/.local/share/kmrLauncher/cache/ckan-meta/` | Local clone of CKAN-meta |
 | `~/.local/share/kmrLauncher/cache/downloads/` | Verified mod downloads, shared by all instances |
-| `~/.local/share/kmrLauncher/instances/` | New instances, unless you pick another folder in the New instance dialog || `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine or Proton prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
+| `~/.local/share/kmrLauncher/instances/` | New instances, unless you pick another folder in the New instance dialog |
+| `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine or Proton prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
 | `~/.local/share/kmrLauncher/sync.json` | Time and commit of the last CKAN-meta fetch, and the last fetch error |
 | `~/.local/share/kmrLauncher/home.json` | What the Home page shows: update checks per instance, unused downloads, what changed in CKAN-meta at the last sync, and popular mods for the primary instance |
 
