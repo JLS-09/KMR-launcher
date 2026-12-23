@@ -88,6 +88,9 @@ public partial class InstanceSettingsViewModel : ObservableObject
     }
     partial void OnIsGameRunningChanged(bool value) => Recount();
 
+    [RelayCommand]
+    private void SetRunner(Runner runner) => IsProton = runner == Runner.Proton;
+    
     private Runner RunnerToSave => IsProton ? Runner.Proton : Runner.Wine;
     public bool RunnerChanged => RunnerToSave != _saved.Runner;
 

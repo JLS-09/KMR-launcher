@@ -5,6 +5,7 @@
              xmlns:controls="using:KMRLauncherMvvm.Controls"
              xmlns:views="using:KMRLauncherMvvm.Views"
              xmlns:services="using:KMRLauncherMvvm.Services"
+             xmlns:models="using:KMRLauncherMvvm.Models"
              x:DataType="vm:InstancesPageViewModel"
              x:Class="KMRLauncherMvvm.Views.Instances.InstanceSettingsTabView">
 
@@ -80,9 +81,14 @@
                                 <Border Classes="segmented raised" HorizontalAlignment="Left">
                                     <StackPanel Orientation="Horizontal" Spacing="2">
                                         <RadioButton Classes="segment big" GroupName="runner" Content="Wine"
-                                                     IsChecked="{Binding IsWine, Mode=OneWay}" />
+                                                     IsChecked="{Binding IsWine, Mode=OneWay}"
+                                                     Command="{Binding SetRunnerCommand}"
+                                                     CommandParameter="{x:Static models:Runner.Wine}" />
                                         <RadioButton Classes="segment big" GroupName="runner"
-                                                     Content="Proton (umu-run)" IsChecked="{Binding IsProton}" />
+                                                     Content="Proton (umu-run)"
+                                                     IsChecked="{Binding IsProton, Mode=OneWay}"
+                                                     Command="{Binding SetRunnerCommand}"
+                                                     CommandParameter="{x:Static models:Runner.Proton}" />
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Classes="size12 warningText" TextWrapping="Wrap" MaxWidth="560"
