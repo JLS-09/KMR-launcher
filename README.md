@@ -87,7 +87,7 @@ If a heavily modded instance (such as RP-1) crashes while loading under Wine, sw
 
 ## Reporting problems
 
-Please [open an issue](https://github.com/JLS-09/KMR-launcher/issues/new) and include:
+Please [open an issue](https://github.com/JLS-09/KMR-launcher/issues/new/choose) and include:
 - what you did and what happened
 - the KSP version of the instance and the mods involved (the instance's Mods tab)
 - the launcher's output: start it from a terminal (`./KMRLauncherMvvm`) and copy what it prints around the problem
