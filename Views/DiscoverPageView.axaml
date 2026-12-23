@@ -222,13 +222,24 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <TextBlock Classes="size12 muted" Text="Sort"
                                    VerticalAlignment="Center" />
-                        <!-- Placeholder: sorting is a Phase 8 feature; the list is sorted by name for now -->
-                        <Button Classes="secondary small" ToolTip.Tip="Not built yet: sorting comes in Phase 8">
+                        <Button Classes="secondary small">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="Name" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding SortText}" VerticalAlignment="Center" />
                                 <controls:StrokeIcon Data="{StaticResource IconChevronDown}" Size="14"
                                                      VerticalAlignment="Center" />
                             </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Downloads" Command="{Binding SetSortCommand}"
+                                              CommandParameter="{x:Static discover:ModSort.Downloads}" />
+                                    <MenuItem Header="Name" Command="{Binding SetSortCommand}"
+                                              CommandParameter="{x:Static discover:ModSort.Name}" />
+                                    <MenuItem Header="Last updated" Command="{Binding SetSortCommand}"
+                                              CommandParameter="{x:Static discover:ModSort.LastUpdated}" />
+                                    <MenuItem Header="Author" Command="{Binding SetSortCommand}"
+                                              CommandParameter="{x:Static discover:ModSort.Author}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
                         </Button>
                     </StackPanel>
                 </Grid>
@@ -247,7 +258,7 @@
 
             <!-- Rows -->
             <Panel Grid.Row="2">
-                <ListBox Classes="mods" Background="Transparent" ItemsSource="{Binding Rows}"
+                <ListBox x:Name="ModList" Classes="mods" Background="Transparent" ItemsSource="{Binding Rows}"
                          SelectedItem="{Binding FocusedRow}" SelectionMode="Single">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="discover:ModListItemViewModel">

@@ -132,6 +132,45 @@ public class DiscoverTests
         Assert.Equal(1, counts["Other"]);
     }
 
+    private static ModListItemViewModel Row(string name, string author, long? downloads, params string?[] dates)
+    {
+        var mod = Mod([.. dates.Select((date, i) =>
+        {
+            var version = Version(name, $"{dates.Length - i}.0");
+            version.ReleaseDate = date is null
+                ? null
+                : DateTime.Parse(date, null, System.Globalization.DateTimeStyles.RoundtripKind);
+            return version;
+        })]);
+        mod.Author = author.Length == 0 ? [] : [author];
+        return new ModListItemViewModel(mod) { DownloadCount = downloads };
+    }
+
+    [Theory]
+    [InlineData(ModSort.Name, "alpha, Beta, Delta, gamma")]
+    [InlineData(ModSort.Downloads, "Beta, alpha, gamma, Delta")]
+    [InlineData(ModSort.LastUpdated, "gamma, Beta, alpha, Delta")]
+    [InlineData(ModSort.Author, "Beta, gamma, Delta, alpha")]
+    public void Rows_are_sorted_with_missing_values_last_and_ties_by_name(ModSort sort, string expected)
+    {
+        ModListItemViewModel[] rows =
+        [
+            Row("gamma", "Nertea", 50, "2025-01-01T00:00:00Z", "2026-05-01T00:00:00Z"),
+            Row("Delta", "sarbian", null, [null]),
+            Row("alpha", "", 50, [null]),
+            Row("Beta", "nertea", 900, null, "2026-03-01T00:00:00Z")
+        ];
+
+        Assert.Equal(expected, string.Join(", ", ModSorting.Apply(rows, sort).Select(r => r.Mod.Name)));
+    }
+
+    [Fact]
+    public void Last_updated_is_the_same_moment_for_both_utc_notations()
+    {
+        Assert.Equal(Row("A", "", null, "2026-05-01T12:00:00Z").LastUpdated,
+            Row("B", "", null, "2026-05-01T12:00:00+00:00").LastUpdated);
+    }
+
     [Theory]
     [InlineData(2_147_000L, "2.1M")]
     [InlineData(980_400L, "980K")]

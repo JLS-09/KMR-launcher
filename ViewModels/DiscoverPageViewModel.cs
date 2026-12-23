@@ -42,6 +42,12 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
     [ObservableProperty] private string _shownCount = "–";
     [ObservableProperty] private bool _hasNoRows;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortText))]
+    private ModSort _sort = ModSort.Name;
+
+    public string SortText => ModSorting.TextOf(Sort);
+
     // Filters column
     public ObservableCollection<Instance> Instances { get; } = [];
     [ObservableProperty] private Instance? _checkAgainst;
@@ -168,7 +174,8 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
         _allRows = built.Rows;
         SelectPending();
         _neededBy = built.NeededBy;
-        _ = LoadDownloadCounts();
+        foreach (var row in _allRows)
+            row.DownloadCount = built.Downloads.TryGetValue(row.Mod.Id, out var count) ? count : null;
 
         Tags = [.. built.Tags.Select(t => new FilterOptionViewModel(t.Name, t.Count, ApplyFilters))];
         UpdateVisibleTags();
@@ -178,15 +185,13 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
     }
 
     private static (List<ModListItemViewModel> Rows, ModFit[] Fits, Dictionary<string, int> NeededBy,
-        List<(string Name, int Count)> Tags) BuildRows(IEnumerable<Mod> mods,
+        List<(string Name, int Count)> Tags, Dictionary<string, long> Downloads) BuildRows(IEnumerable<Mod> mods,
             Dictionary<string, ModListItemViewModel> selected, Func<Mod, ModFit> fitFor)
     {
         var modList = mods.Where(m => m.Versions.Count > 0).ToList();
         List<ModListItemViewModel> rows =
         [
-            .. modList
-                .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(m => selected.GetValueOrDefault(m.Id) ?? new ModListItemViewModel(m))
+            .. modList.Select(m => selected.GetValueOrDefault(m.Id) ?? new ModListItemViewModel(m))
         ];
         List<(string, int)> tags =
         [
@@ -197,7 +202,8 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
                 .ThenBy(g => g.Key)
                 .Select(g => (g.Key, g.Count()))
         ];
-        return (rows, [.. rows.Select(r => fitFor(r.Mod))], DiscoverFilter.CountNeededBy(modList), tags);
+        return (rows, [.. rows.Select(r => fitFor(r.Mod))], DiscoverFilter.CountNeededBy(modList), tags,
+            GitHelper.ReadDownloadCounts(GitHelper.DefaultCkanMetaFolder));
     }
 
     private void SelectPending()
@@ -208,13 +214,6 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
         _pendingSelection = null;
         row.IsSelected = true;
         FocusedRow = row;
-    }
-
-    private async Task LoadDownloadCounts()
-    {
-        var counts = await Task.Run(() => GitHelper.ReadDownloadCounts(GitHelper.DefaultCkanMetaFolder));
-        foreach (var row in _allRows)
-            row.Downloads = DiscoverFilter.FormatDownloads(counts.TryGetValue(row.Mod.Id, out var c) ? c : null);
     }
 
     private void OnRowSelectionChanged(ModListItemViewModel row)
@@ -231,6 +230,7 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
     }
     partial void OnOnlyCompatibleChanged(bool value) => ApplyFilters();
     partial void OnHideInstalledChanged(bool value) => ApplyFilters();
+    partial void OnSortChanged(ModSort value) => ApplyFilters();
     partial void OnShowAllTagsChanged(bool value) => UpdateVisibleTags();
 
     private (GameVersionCriteria? Criteria, Func<Mod, ModFit> For) FitCheck()
@@ -266,8 +266,9 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
         var tags = Tags.Where(t => t.IsChecked).Select(t => t.Name).ToHashSet();
         var kinds = Kinds.Where(k => k.IsChecked).Select(k => k.Name).ToHashSet();
 
-        Rows = new ObservableCollection<ModListItemViewModel>(_allRows.Where(r =>
-            DiscoverFilter.Matches(r.Mod, r.Fit, _search, tags, kinds, OnlyCompatible, HideInstalled)));
+        var matches = _allRows.Where(r =>
+            DiscoverFilter.Matches(r.Mod, r.Fit, _search, tags, kinds, OnlyCompatible, HideInstalled));
+        Rows = new ObservableCollection<ModListItemViewModel>(ModSorting.Apply(matches, Sort));
         ShownCount = Rows.Count.ToString("N0");
         HasNoRows = Rows.Count == 0 && !IsLoading;
 
@@ -284,6 +285,9 @@ public partial class DiscoverPageViewModel : PageViewModel, ISearchablePage, INa
             : [.. Tags.Where((t, i) => i < TagsShownCollapsed || t.IsChecked)];
         MoreTagsText = ShowAllTags ? "Show less" : $"Show {hidden} more";
     }
+
+    [RelayCommand]
+    private void SetSort(ModSort sort) => Sort = sort;
 
     [RelayCommand]
     private void ToggleMoreTags() => ShowAllTags = !ShowAllTags;

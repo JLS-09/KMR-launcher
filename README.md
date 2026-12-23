@@ -43,7 +43,7 @@ Already using CKAN? Choose **New instance → From a KSP folder → Copy into KM
 - **Startup window:** fetches CKAN-meta and checks your instances for updates before the main window opens, or skips the fetch and uses the cached mod list.
 - **Offline:** when GitHub can't be reached, retry or continue with the last synced mod list. A banner shows which list you're using, and mods that are already downloaded can still be installed.
 - **Instances:** create one from a KSP zip, or from a KSP folder you already have (copied into KMR or used in place, with CKAN-installed mods imported). Each instance has its own mods, runner (Wine or Proton), prefix, launch arguments and compatible KSP versions.
-- **Discover:** search and filter every mod in [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta), with each mod and version marked against your instance: fits, installed, update available, or not for this KSP version.
+- **Discover:** search and filter every mod in [CKAN-meta](https://github.com/KSP-CKAN/CKAN-meta), with each mod and version marked against your instance: fits, installed, update available, or not for this KSP version. Sort by downloads, name, last updated or author.
 - **Dependencies like CKAN:** version ranges, KSP compatibility, conflicts, `provides`, recommendations and suggestions, and choices between alternatives. Problems are shown before anything is installed.
 - **Safe installs:** parallel downloads with mirrors, hash checks and a shared cache, CKAN install directives, and a full rollback if something fails or you cancel.
 - **Installed mods:** see why each mod is there, update one or all, replace mods that were renamed (`replaced_by`), and remove mods together with dependencies nothing needs anymore.
@@ -56,7 +56,7 @@ The plan for the next versions. The order can still change.
 
 | Version | Focus | What's coming |
 |---|---|---|
-| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• ✅ **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• **Sorting** the mod list by name, downloads, last updated or author |
+| **0.3** | Launching and logs | • ✅ **Proton:** launch through Proton (via `umu-run`) instead of Wine, per instance<br>• ✅ **Logs:** KSP's and Wine's output saved per instance, with a log viewer<br>• ✅ **Sorting:** the mod list by name, downloads, last updated or author |
 | **0.4** | Sharing and backups | • **Export and import** instances as a `.ckan` modpack, compatible with CKAN<br>• **Backup and restore** an instance's mods and saves<br>• **KSP zips from an instance:** a modded instance as a starting point for new ones |
 | **0.5** | More mod sources | • **Extra metadata repositories** next to CKAN-meta<br>• **Compact layout** and quick search across mods, instances and actions |
 | Later | Other platforms | • **Windows and macOS** support |

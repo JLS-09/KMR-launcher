@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using KMRLauncherMvvm.Controls;
 using KMRLauncherMvvm.Models;
@@ -9,7 +10,13 @@ public partial class ModListItemViewModel : ObservableObject
 {
     public Mod Mod { get; }
     public string Authors { get; }
-    [ObservableProperty] private string _downloads = "–";
+    public DateTime? LastUpdated { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Downloads))]
+    private long? _downloadCount;
+
+    public string Downloads => DiscoverFilter.FormatDownloads(DownloadCount);
 
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private ModVersion _selectedVersion;
@@ -32,6 +39,7 @@ public partial class ModListItemViewModel : ObservableObject
     {
         Mod = mod;
         Authors = DiscoverFilter.ShortAuthors(mod.Author);
+        LastUpdated = mod.Versions.Max(v => v.ReleaseDate?.ToUniversalTime());
         _selectedVersion = mod.Versions[0];
     }
 
