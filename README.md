@@ -79,7 +79,9 @@ The build is self-contained: you don't need to install .NET.
 
 On first start, the launcher clones CKAN-meta before the main window opens. This can take some time depending on your internet speed; the startup window shows the progress. On later starts it only fetches what changed since the last sync. You can skip that with **Skip, use cached list**, or turn it off with **Fetch on startup** in Settings.
 
-To uninstall, delete the `KMR-launcher` folder, `~/.local/share/kmrLauncher` (mod list and download cache) and `~/.config/kmrLauncher` (settings and the Wine prefixes). Your instances are in `~/.local/share/KMR/instances/` (or the folder you picked) and stay until you delete them.
+To uninstall, delete the `KMR-launcher` folder and `~/.config/kmrLauncher` (settings and the Wine and Proton prefixes). In `~/.local/share/kmrLauncher`, delete `cache/`, `mods.json`, `sync.json` and `home.json` (mod list, download cache and sync data).
+
+**Your instances, including their saves, are in `~/.local/share/kmrLauncher/instances/` by default** (or the folder you picked). Don't delete the whole `~/.local/share/kmrLauncher` folder if you want to keep them.
 
 If a heavily modded instance (such as RP-1) crashes while loading under Wine, switch it to Proton in its Settings tab on the Instances page. Proton brings DXVK, so KSP renders through Vulkan instead of Wine's Direct3D 11 layer. Switching the runner deletes the instance's prefix and makes a new one on the next launch. Your saves and mods stay, only KSP's own settings such as the resolution start over.
 
@@ -126,8 +128,7 @@ dotnet test
 | `~/.local/share/kmrLauncher/mods.json` | Cached, parsed mod list |
 | `~/.local/share/kmrLauncher/cache/ckan-meta/` | Local clone of CKAN-meta |
 | `~/.local/share/kmrLauncher/cache/downloads/` | Verified mod downloads, shared by all instances |
-| `~/.local/share/KMR/instances/` | New instances, unless you pick another folder in the New instance dialog |
-| `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine or Proton prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
+| `~/.local/share/kmrLauncher/instances/` | New instances, unless you pick another folder in the New instance dialog || `~/.config/kmrLauncher/prefixes/<instance folder>/` | Wine or Proton prefix for each instance (the path is saved per instance and can be changed in its Settings tab) |
 | `~/.local/share/kmrLauncher/sync.json` | Time and commit of the last CKAN-meta fetch, and the last fetch error |
 | `~/.local/share/kmrLauncher/home.json` | What the Home page shows: update checks per instance, unused downloads, what changed in CKAN-meta at the last sync, and popular mods for the primary instance |
 
